@@ -1,10 +1,22 @@
-/* Humboldt Minor Baseball Association (HMBA) website configuration.
- * No passwords or private player information belong in this public file.
- * Update seasonal dates, diamond status, bulletins, Facebook photo stories,
- * or TeamLinkt widget URLs here, then redeploy.
+/* Humboldt Minor Baseball Association (HMBA) fallback site configuration.
+ * Live edits published through /admin are stored in content/site-data.json.
+ * This fallback is used automatically when previewing locally via file://.
  */
 const HMBA_CONFIG = {
   season: 2026,
+  divisionalChartUrl: 'https://www.baseballsask.ca/assets/2026-divisional-chart.pdf',
+  divisionalChartLabel: 'Baseball Sask 2026 divisional chart',
+  visibility: {
+    registrationCta: true,
+    diamondReport: true,
+    noticeboard: true,
+    stories: true,
+    divisions: true,
+    operationsDesk: true,
+    ballparks: true,
+    headwearCard: true,
+    sponsors: true
+  },
   links: {
     registration: 'https://app.teamlinkt.com/register/find/humboldtbaseball',
     schedule: 'https://humboldtminorbaseball.com/humboldtbaseball/Schedule',
@@ -19,24 +31,17 @@ const HMBA_CONFIG = {
     baseballCanada: 'https://www.baseball.ca/',
     kidsport: 'https://kidsportcanada.ca/saskatchewan/'
   },
-
-  // Paste only actual HTTPS src URLs from TeamLinkt's generated embed code.
-  // Empty URLs display clean links to the TeamLinkt portal instead of fictional games.
   teamlinktWidgets: {
     scheduleUrl: '',
     standingsUrl: '',
     registrationUrl: ''
   },
-
   fieldStatus: {
-    state: 'UNPOSTED', // OPEN, CAUTION, CLOSED, or UNPOSTED
+    state: 'UNPOSTED',
     message: 'Check with your coach before heading out.',
-    updatedAt: '' // ISO timestamp with Z or offset (e.g. '2026-05-14T15:30:00-06:00'). Expires after 24 hours.
+    updatedAt: ''
   },
-
-  // Optional manually maintained items: { title, detail, date: 'YYYY-MM-DD' }
   tonightGames: [],
-
   bulletins: [
     {
       category: 'REGISTRATION · RALLY CAP – 13U',
@@ -53,9 +58,6 @@ const HMBA_CONFIG = {
       action: 'Ask HMBA for ECBA contact info'
     }
   ],
-
-  // Published Baseball Sask 2026 divisional age chart. Reconfirm before advancing the season.
-  // HMBA operates Rally Cap, 11U and 13U; East Central Baseball Association (ECBA) operates 15U and 18U.
   divisions: [
     {
       id: 'rally',
@@ -113,10 +115,6 @@ const HMBA_CONFIG = {
       description: '18U baseball for Humboldt-area players is operated regionally by East Central Baseball Association (ECBA). Contact HMBA for current ECBA contacts and regional registration direction.'
     }
   ],
-
-  // Facebook & Community Photo Stories.
-  // To add more photos from HMBA's Facebook page, save the image in assets/photos/
-  // and append an entry here. Keep image paths relative under assets/photos/.
   stories: [
     {
       eyebrow: 'NEXT UP / DODGER NATION',
@@ -145,8 +143,6 @@ const HMBA_CONFIG = {
       creditUrl: 'https://www.facebook.com/photo.php?fbid=984399223694599'
     }
   ],
-
-  // Official team headwear standard referenced in parent equipment FAQ & Clubhouse.
   headwear: {
     eyebrow: 'TEAM CAP STANDARD',
     model: 'Richardson PTS20 Pulse R-Flex',
@@ -159,7 +155,6 @@ const HMBA_CONFIG = {
       { label: 'FIT & SIZES', value: 'R-Flex stretch fit · Youth (6 3/8–6 5/8), XS/S, S/M, L/XL' }
     ]
   },
-
   parks: [
     {
       number: '01',
@@ -183,8 +178,6 @@ const HMBA_CONFIG = {
       detail: 'Grass fields near HCI for Rally Cap skill stations. Confirm your meeting spot with your coach.'
     }
   ],
-
-  // Optional verified local supporters: { name, url, logo } using local assets/ paths.
   sponsors: []
 };
 

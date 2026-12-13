@@ -28,3 +28,4 @@
   .headwear-specs div{flex-direction:column;gap:3px}
   .headwear-specs dd{text-align:left}
 }
+[hidden]{display:none!important}

@@ -1,45 +1,77 @@
 'use strict';
 
+const fs = require('node:fs');
+const path = require('node:path');
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const config = require('../js/site-config.js');
+const fallbackConfig = require('../js/site-config.js');
 const {
   findDivision,
   safeHttps,
   safeWidget,
   safeAssetPath,
-  currentFieldStatus
+  currentFieldStatus,
+  rolloverSeason,
+  slugifyFilename,
+  validateSiteData
 } = require('../js/app.js');
 
-test('findDivision maps HMBA divisions (Rally Cap, 11U, 13U) accurately', () => {
-  const rally = findDivision(config, 2020);
-  assert.equal(rally.id, 'rally');
-  assert.equal(rally.operator, 'HMBA');
+const siteData = JSON.parse(
+  fs.readFileSync(path.join(__dirname, '..', 'content', 'site-data.json'), 'utf8')
+);
 
-  const u11 = findDivision(config, 2016);
-  assert.equal(u11.id, '11u');
-  assert.equal(u11.operator, 'HMBA');
-
-  const u13 = findDivision(config, 2014);
-  assert.equal(u13.id, '13u');
-  assert.equal(u13.operator, 'HMBA');
+test('content/site-data.json passes validateSiteData and matches fallback schema', () => {
+  const res = validateSiteData(siteData);
+  assert.equal(res.ok, true, res.errors.join('; '));
+  assert.equal(siteData.season, fallbackConfig.season);
+  assert.equal(siteData.divisions.length, 5);
 });
 
-test('findDivision maps 15U and 18U to East Central Baseball Association (ECBA)', () => {
-  const u15 = findDivision(config, 2012);
-  assert.equal(u15.id, '15u');
-  assert.equal(u15.operator, 'ECBA');
+test('findDivision maps 2026 HMBA and ECBA divisions accurately', () => {
+  assert.equal(findDivision(siteData, 2020).id, 'rally');
+  assert.equal(findDivision(siteData, 2020).operator, 'HMBA');
+  assert.equal(findDivision(siteData, 2016).id, '11u');
+  assert.equal(findDivision(siteData, 2016).operator, 'HMBA');
+  assert.equal(findDivision(siteData, 2014).id, '13u');
+  assert.equal(findDivision(siteData, 2014).operator, 'HMBA');
+  assert.equal(findDivision(siteData, 2012).id, '15u');
+  assert.equal(findDivision(siteData, 2012).operator, 'ECBA');
+  assert.equal(findDivision(siteData, 2009).id, '18u');
+  assert.equal(findDivision(siteData, 2009).operator, 'ECBA');
+});
 
-  const u18 = findDivision(config, 2009);
-  assert.equal(u18.id, '18u');
-  assert.equal(u18.operator, 'ECBA');
+test('rolloverSeason advances siteData cleanly to the 2027 Division Guide', () => {
+  const guide2027 = rolloverSeason(siteData, 2027);
+  assert.equal(guide2027.season, 2027);
+  assert.equal(guide2027.divisionalChartLabel, 'Baseball Sask 2027 divisional chart');
+  assert.equal(guide2027.divisionalChartUrl, 'https://www.baseballsask.ca/assets/2027-divisional-chart.pdf');
+
+  // Verify original 2026 data was not mutated
+  assert.equal(siteData.season, 2026);
+
+  // Check 2027 birth-year bounds & HMBA/ECBA operators
+  assert.equal(findDivision(guide2027, 2019).id, 'rally');
+  assert.equal(findDivision(guide2027, 2019).operator, 'HMBA');
+  assert.equal(findDivision(guide2027, 2016).id, '11u');
+  assert.equal(findDivision(guide2027, 2016).years, '2016–2018');
+  assert.equal(findDivision(guide2027, 2014).id, '13u');
+  assert.equal(findDivision(guide2027, 2014).years, '2014–2015');
+  assert.equal(findDivision(guide2027, 2013).id, '15u');
+  assert.equal(findDivision(guide2027, 2013).operator, 'ECBA');
+  assert.equal(findDivision(guide2027, 2010).id, '18u');
+  assert.equal(findDivision(guide2027, 2010).operator, 'ECBA');
 });
 
 test('findDivision returns null for out-of-range or invalid birth years', () => {
-  assert.equal(findDivision(config, 2005), null);
-  assert.equal(findDivision(config, 2030), null);
-  assert.equal(findDivision(config, 1899), null);
-  assert.equal(findDivision(config, 2014.5), null);
+  assert.equal(findDivision(siteData, 2005), null);
+  assert.equal(findDivision(siteData, 2030), null);
+  assert.equal(findDivision(siteData, 1899), null);
+  assert.equal(findDivision(siteData, 2014.5), null);
+});
+
+test('slugifyFilename sanitizes messy phone camera filenames safely', () => {
+  assert.equal(slugifyFilename('IMG 2027 (Final)!!.JPG'), 'img-2027-final.jpg');
+  assert.equal(slugifyFilename('../weird/path.png', 'png'), 'path.png');
 });
 
 test('safeHttps allows clean HTTPS URLs and blocks unsafe schemes or credentials', () => {

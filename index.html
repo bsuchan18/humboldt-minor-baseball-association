@@ -34,12 +34,12 @@
         <span></span><span></span><span></span>
       </button>
       <nav id="main-nav" aria-label="Main navigation">
-        <a href="#divisions">Divisions</a>
-        <a href="#teamlinkt">Schedules &amp; scores</a>
-        <a href="#our-stories">Our stories</a>
-        <a href="#ballparks">Ballparks</a>
+        <a href="#divisions" data-section="divisions">Divisions</a>
+        <a href="#teamlinkt" data-section="operationsDesk">Schedules &amp; scores</a>
+        <a href="#our-stories" data-section="stories">Our stories</a>
+        <a href="#ballparks" data-section="ballparks">Ballparks</a>
         <a href="#resources">The clubhouse</a>
-        <a class="button red small" data-link="registration" target="_blank" rel="noopener noreferrer">Registration <span>↗</span></a>
+        <a class="button red small" data-link="registration" data-section="registrationCta" target="_blank" rel="noopener noreferrer">Registration <span>↗</span></a>
       </nav>
     </div>
   </header>
@@ -52,8 +52,8 @@
           <h1 id="hero-title">THIS IS<br>DODGER<br><span>NATION.</span></h1>
           <p class="hero-intro">A place to belong. A chance to grow.<br>A whole city behind you.</p>
           <div class="hero-actions">
-            <a class="button red" data-link="registration" target="_blank" rel="noopener noreferrer">Find registration <span>↗</span></a>
-            <a class="button outline-light" href="#our-stories">Meet Dodger Nation <span>↓</span></a>
+            <a class="button red" data-link="registration" data-section="registrationCta" target="_blank" rel="noopener noreferrer">Find registration <span>↗</span></a>
+            <a class="button outline-light" href="#our-stories" data-section="stories">Meet Dodger Nation <span>↓</span></a>
           </div>
         </div>
         <div class="diamond-art" aria-hidden="true">
@@ -89,7 +89,7 @@
       </div>
     </section>
 
-    <div class="status-bar">
+    <div class="status-bar" data-section="diamondReport">
       <div class="wrap status-inner">
         <span class="status-label">DIAMOND REPORT</span>
         <span id="field-status"><span class="status-dot"></span> Status not posted</span>
@@ -109,7 +109,7 @@
           <a href="#resources"><span>03</span> Equipment &amp; team cap info <b>↗</b></a>
         </div>
       </section>
-      <aside class="noticeboard" aria-labelledby="notice-title">
+      <aside class="noticeboard" data-section="noticeboard" aria-labelledby="notice-title">
         <div class="board-head">
           <span class="eyebrow">OFF THE FIELD</span>
           <h2 id="notice-title">THE NOTICEBOARD</h2>
@@ -120,7 +120,7 @@
       </aside>
     </div>
 
-    <section class="section home-stories" id="our-stories" aria-labelledby="stories-title">
+    <section class="section home-stories" id="our-stories" data-section="stories" aria-labelledby="stories-title">
       <div class="wrap">
         <div class="section-heading">
           <div>
@@ -137,7 +137,7 @@
       </div>
     </section>
 
-    <section class="section division-section" id="divisions" aria-labelledby="divisions-title">
+    <section class="section division-section" id="divisions" data-section="divisions" aria-labelledby="divisions-title">
       <div class="wrap">
         <div class="section-heading">
           <div>
@@ -189,13 +189,13 @@
             <div id="division-detail" class="division-detail" aria-live="polite">
               <p>Select a division to explore the next step.</p>
             </div>
-            <p class="ledger-source">Age bands: <a href="https://www.baseballsask.ca/assets/2026-divisional-chart.pdf" target="_blank" rel="noopener noreferrer">Baseball Sask 2026 divisional chart ↗</a>. Overage allowances may apply.</p>
+            <p class="ledger-source">Age bands: <a id="ledger-chart-link" href="https://www.baseballsask.ca/assets/2026-divisional-chart.pdf" target="_blank" rel="noopener noreferrer">Baseball Sask 2026 divisional chart ↗</a>. Overage allowances may apply.</p>
           </div>
         </div>
       </div>
     </section>
 
-    <section class="section desk-section" id="teamlinkt" aria-labelledby="desk-title">
+    <section class="section desk-section" id="teamlinkt" data-section="operationsDesk" aria-labelledby="desk-title">
       <div class="wrap">
         <div class="section-heading">
           <div>
@@ -215,7 +215,7 @@
       </div>
     </section>
 
-    <section class="section parks-section" id="ballparks" aria-labelledby="parks-title">
+    <section class="section parks-section" id="ballparks" data-section="ballparks" aria-labelledby="parks-title">
       <div class="wrap">
         <div class="section-heading">
           <div>
@@ -273,13 +273,13 @@
               </div>
             </div>
 
-            <aside class="headwear-card" id="headwear-card" aria-label="Team headwear standard"></aside>
+            <aside class="headwear-card" id="headwear-card" data-section="headwearCard" aria-label="Team headwear standard"></aside>
           </div>
         </div>
       </div>
     </section>
 
-    <section class="support-section">
+    <section class="support-section" data-section="sponsors">
       <div class="wrap support-layout">
         <div>
           <p class="eyebrow light">COMMUNITY SUPPORT</p>
@@ -316,7 +316,7 @@
     <div class="wrap footer-bottom">
       <span>© <span id="copyright-year">2026</span> Humboldt Minor Baseball Association</span>
       <span>Registration &amp; team tools powered by TeamLinkt</span>
-      <a href="#">BACK TO TOP ↑</a>
+      <span><a href="admin/">Admin</a> · <a href="#">BACK TO TOP ↑</a></span>
     </div>
   </footer>
 

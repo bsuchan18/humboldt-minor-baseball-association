@@ -1,6 +1,6 @@
-# Humboldt Minor Baseball Association — Website
+# Humboldt Minor Baseball Association — Website & Admin Portal
 
-Official **Dodger Nation** static website for the Humboldt Minor Baseball Association (HMBA) in Humboldt, Saskatchewan.
+Official **Dodger Nation** static website and GitHub-backed Admin Portal for the Humboldt Minor Baseball Association (HMBA) in Humboldt, Saskatchewan.
 
 ## Division Coverage
 
@@ -9,28 +9,31 @@ Official **Dodger Nation** static website for the Humboldt Minor Baseball Associ
 
 ## File Structure
 
-- `index.html` — Main responsive website (Hero, Live Diamond Report, Facebook Photo Stories, Birth-Year Division Finder & Ledger, TeamLinkt Operations Desk, Ballparks Directory, Parent FAQ & Richardson PTS20 Headwear Standard)
+- `index.html` — Public website reading `content/site-data.json` (with `js/site-config.js` fallback for local `file://` preview)
+- `admin/` — GitHub-backed Clubhouse Admin (`admin/index.html`, `admin/admin.css`, `admin/admin.js`)
+- `content/site-data.json` — Editable site content, section visibility toggles, diamond status, Facebook photo stories, divisions, ballparks, and links
 - `css/styles.css` & `css/brand.css` — Deep Navy (`#20366D`), Dodger Red (`#E82036`), Prairie Sky (`#C6D9EE`), and Warm Cream (`#F6F3EB`) design system
-- `js/site-config.js` — Central public config for season year, diamond status, bulletins, divisions, Facebook photo stories, Richardson PTS20 headwear specs, ballparks, and TeamLinkt widget URLs
-- `js/app.js` — Interactive UI rendering & pure validation helpers
+- `js/app.js` — Interactive UI rendering, season rollover helpers, and validation utilities
 - `assets/` — Official HMBA crest (`HMBA_Logo_white.png`), Dodger Nation bumper (`dodger_nation_bumper.png`), and `assets/photos/` for Facebook community photos
 - `tests/app.test.js` — Node.js unit tests (`node --test`)
 - `.github/workflows/pages.yml` — Static deployment workflow for GitHub Pages
 
-## Adding More Photos From Facebook
+## Using the Admin Portal (`/admin`)
 
-1. Save the approved image inside `assets/photos/` (for example, `assets/photos/opening-day.jpg`).
-2. Open `js/site-config.js` and add a new entry inside the `stories` array with `eyebrow`, `title`, `summary`, `image`, `alt`, `creditLabel`, and `creditUrl` (pointing to the Facebook post).
+1. Open `/admin/` on the live site (or locally over HTTP).
+2. Create a **Fine-Grained Personal Access Token** in GitHub (`Settings → Developer settings → Fine-grained tokens`) scoped **only** to `humboldt-minor-baseball-association` with **Contents: Read and write**.
+3. Paste the token in Step 1 of `/admin/` and click **Connect & Load Live Data**.
+4. From `/admin/`, you can:
+   - **Flip Diamond Status** (`OPEN`, `CAUTION`, `CLOSED`, `UNPOSTED`) with automatic Saskatchewan timestamps (expires after 24 hours).
+   - **Show/Hide Sections** via visibility toggles (Registration CTA, Diamond Report, Noticeboard, Photo Stories, Divisions, Operations Desk, Ballparks, Team Cap Card, Sponsors).
+   - **Roll Over to the 2027 Division Guide** in one click (*Season & Divisions → Advance to 2027 Guide*) and test any birth year before publishing.
+   - **Upload Facebook Photos** directly from your phone or laptop (automatically resized & compressed in your browser before committing to `assets/photos/`).
+   - **Update Bulletins, Sponsors, Ballparks, TeamLinkt Widgets & Richardson PTS20 Cap Info**.
+5. Click **Publish to Live Site ↑** — changes commit directly to `main` and redeploy via GitHub Pages in ~45 seconds.
 
 ## Team Headwear Standard
 
-Team hats typically use the **Richardson PTS20 Pulse R-Flex** (`https://richardsonsports.com/product/pts20-pulse-r-flex-hat`), configured under `headwear` in `js/site-config.js`.
-
-## Connecting Live TeamLinkt Widgets
-
-1. Log into your **TeamLinkt** dashboard → **Website > Builder > Widgets**.
-2. Copy the `src` HTTPS URL from the iFrame embed code for **Schedule**, **Standings**, and **Registration**.
-3. Paste those URLs into `teamlinktWidgets` in `js/site-config.js`.
+Team hats typically use the **Richardson PTS20 Pulse R-Flex** (`https://richardsonsports.com/product/pts20-pulse-r-flex-hat`), editable in `/admin/` under **Links, TeamLinkt & Cap**.
 
 ## Verification
 
