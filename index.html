@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#20366d">
+  <meta name="description" content="Your Humboldt Minor Baseball clubhouse. Rally Cap, 11U and 13U divisions, 15U & 18U East Central Baseball pathway, local ballparks, and TeamLinkt registration and schedules.">
+  <title>Humboldt Minor Baseball • Dodger Nation</title>
+  <link rel="icon" type="image/png" href="assets/HMBA_Logo_white.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&family=DM+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/brand.css">
+  <script src="js/site-config.js" defer></script>
+  <script src="js/app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="topline">
+    <div class="wrap">
+      <span>HUMBOLDT, SASKATCHEWAN <span class="top-separator">/</span> HOME OF THE DODGERS · RALLY CAP · 11U · 13U</span>
+      <a data-link="app" target="_blank" rel="noopener noreferrer">TeamLinkt app ↗</a>
+    </div>
+  </div>
+
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="#" aria-label="Humboldt Minor Baseball home">
+        <img src="assets/HMBA_Logo_white.png" alt="Humboldt Minor Baseball Dodgers crest" width="66" height="66">
+        <span>HUMBOLDT<br>MINOR BASEBALL<span class="brand-sub">THE DODGERS CLUBHOUSE</span></span>
+      </a>
+      <button class="menu-toggle" id="menu-toggle" aria-controls="main-nav" aria-expanded="false" aria-label="Open navigation">
+        <span></span><span></span><span></span>
+      </button>
+      <nav id="main-nav" aria-label="Main navigation">
+        <a href="#divisions">Divisions</a>
+        <a href="#teamlinkt">Schedules &amp; scores</a>
+        <a href="#our-stories">Our stories</a>
+        <a href="#ballparks">Ballparks</a>
+        <a href="#resources">The clubhouse</a>
+        <a class="button red small" data-link="registration" target="_blank" rel="noopener noreferrer">Registration <span>↗</span></a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="wrap hero-layout">
+        <div class="hero-copy">
+          <p class="eyebrow light"><span class="red-square"></span> OUR CITY. OUR TEAM. OUR DODGERS.</p>
+          <h1 id="hero-title">THIS IS<br>DODGER<br><span>NATION.</span></h1>
+          <p class="hero-intro">A place to belong. A chance to grow.<br>A whole city behind you.</p>
+          <div class="hero-actions">
+            <a class="button red" data-link="registration" target="_blank" rel="noopener noreferrer">Find registration <span>↗</span></a>
+            <a class="button outline-light" href="#our-stories">Meet Dodger Nation <span>↓</span></a>
+          </div>
+        </div>
+        <div class="diamond-art" aria-hidden="true">
+          <div class="art-top"><span>HUMBOLDT BASEBALL</span><span>52.20° N / 105.13° W</span></div>
+          <svg class="field" viewBox="0 0 540 460" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M270 398L52 178Q270 -78 488 178L270 398Z" fill="#2e477e" stroke="#94a5c3" stroke-width="1"/>
+            <path d="M270 398L98 194Q270 1 442 194L270 398Z" stroke="#6f85af" stroke-width="1" stroke-dasharray="3 7"/>
+            <path d="M270 398L153 281L270 164L387 281L270 398Z" fill="#e4d5b6"/>
+            <path d="M270 368L183 281L270 194L357 281L270 368Z" fill="#20366d"/>
+            <path d="M270 426L23 179M270 426L517 179" stroke="#f5f1e8" stroke-width="2"/>
+            <circle cx="270" cy="281" r="23" fill="#e4d5b6"/>
+            <path d="M261 281H279" stroke="#20366d" stroke-width="4"/>
+            <path d="M258 390H282V402L270 413L258 402Z" fill="#f9f6ef"/>
+            <path d="M153 272L162 281L153 290L144 281Z M270 155L279 164L270 173L261 164Z M387 272L396 281L387 290L378 281Z" fill="#fff"/>
+            <path d="M206 435Q270 450 334 435" stroke="#f5f1e8" stroke-width="1"/>
+            <circle cx="455" cy="88" r="37" fill="#ef2639"/>
+            <path d="M432 59Q452 88 432 117M478 59Q458 88 478 117" stroke="#f5f1e8" stroke-width="2"/>
+            <path d="M436 72L445 69M440 84L449 81M439 96L448 98M435 106L444 110M465 70L474 73M461 82L470 85M462 98L471 95M466 110L475 106" stroke="#f5f1e8" stroke-width="2"/>
+          </svg>
+          <div class="home-ticket">
+            <span class="ticket-star">✦</span>
+            <div>
+              <span class="eyebrow">HOME FIELD ADVANTAGE</span>
+              <strong>ONE CITY. BIG HEART.</strong>
+            </div>
+            <span class="ticket-no">HMBA<br>SK / CA</span>
+          </div>
+        </div>
+      </div>
+      <div class="hero-bottom wrap">
+        <span>BUILT ON DIRT. BACKED BY COMMUNITY.</span>
+        <a href="#teamlinkt">HEAD TO THE OPERATIONS DESK <span>↓</span></a>
+      </div>
+    </section>
+
+    <div class="status-bar">
+      <div class="wrap status-inner">
+        <span class="status-label">DIAMOND REPORT</span>
+        <span id="field-status"><span class="status-dot"></span> Status not posted</span>
+        <span id="field-note">Check with your coach before heading out.</span>
+        <a href="#ballparks">Find a diamond ↗</a>
+      </div>
+    </div>
+
+    <div class="wrap opening-grid">
+      <section class="welcome">
+        <p class="eyebrow">WELCOME TO THE CLUBHOUSE</p>
+        <h2>More than a game.<br><span>A place to belong.</span></h2>
+        <p>First-time families, returning players, coaches and fans. This is your home base for Humboldt Minor Baseball (Rally Cap, 11U &amp; 13U) and our pathway into East Central Baseball (15U &amp; 18U).</p>
+        <div class="quick-links">
+          <a href="#divisions"><span>01</span> Find your division <b>↗</b></a>
+          <a href="#teamlinkt"><span>02</span> Check the schedule <b>↗</b></a>
+          <a href="#resources"><span>03</span> Equipment &amp; team cap info <b>↗</b></a>
+        </div>
+      </section>
+      <aside class="noticeboard" aria-labelledby="notice-title">
+        <div class="board-head">
+          <span class="eyebrow">OFF THE FIELD</span>
+          <h2 id="notice-title">THE NOTICEBOARD</h2>
+          <span class="board-mark">✦</span>
+        </div>
+        <div id="bulletins"></div>
+        <a class="board-contact" data-link="contact" target="_blank" rel="noopener noreferrer">Have a question? Get in touch <span>↗</span></a>
+      </aside>
+    </div>
+
+    <section class="section home-stories" id="our-stories" aria-labelledby="stories-title">
+      <div class="wrap">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">OUR PEOPLE. OUR PRIDE.</p>
+            <h2 id="stories-title">THIS IS DODGER NATION.</h2>
+          </div>
+          <a class="text-link" data-link="facebook" target="_blank" rel="noopener noreferrer">Follow on Facebook ↗</a>
+        </div>
+        <div class="hmba-features" id="story-cards"></div>
+        <div class="stories-footer">
+          <p>Photos featured from Humboldt Minor Baseball’s Facebook community updates.</p>
+          <a class="text-link" data-link="contact" target="_blank" rel="noopener noreferrer">Share a team photo or story ↗</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="section division-section" id="divisions" aria-labelledby="divisions-title">
+      <div class="wrap">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow"><span class="section-no">01 /</span> A PLACE ON THE ROSTER</p>
+            <h2 id="divisions-title">FIND YOUR DIVISION.</h2>
+          </div>
+          <span class="season-stamp"><span id="season-label">2026</span><small>AGE GUIDE</small></span>
+        </div>
+        <div class="division-layout">
+          <div class="finder">
+            <div class="finder-label">
+              <span class="mini-diamond">◇</span>
+              <h3>Start with a birth year.</h3>
+            </div>
+            <p>Find whether your player plays locally with HMBA (Rally Cap–13U) or regionally with East Central Baseball (15U–18U).</p>
+            <form id="division-form">
+              <label for="birth-year">PLAYER'S YEAR OF BIRTH</label>
+              <div class="year-control">
+                <input id="birth-year" name="birthYear" type="number" min="1900" max="2026" step="1" inputmode="numeric" placeholder="e.g. 2015" required>
+                <button class="button red" type="submit" aria-label="Find division">GO ↗</button>
+              </div>
+            </form>
+            <div id="finder-result" class="finder-result" role="status" aria-live="polite">
+              <span class="eyebrow">THE FIRST STEP</span>
+              <p>Enter a birth year to see the division and association.</p>
+            </div>
+            <p class="fine-print">Reference guide only. HMBA operates Rally Cap, 11U &amp; 13U; East Central Baseball Association operates 15U &amp; 18U.</p>
+          </div>
+
+          <div class="ledger">
+            <div class="ledger-caption">
+              <span>THE DIVISION LEDGER</span>
+              <span id="ledger-season">2026 REFERENCE</span>
+            </div>
+            <div class="table-scroll" role="region" aria-label="Division birth-year reference" tabindex="0">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">DIVISION</th>
+                    <th scope="col">BIRTH YEARS</th>
+                    <th scope="col">RUN BY</th>
+                    <th scope="col">THE FOCUS</th>
+                    <th scope="col"><span class="sr-only">Explore</span></th>
+                  </tr>
+                </thead>
+                <tbody id="division-rows"></tbody>
+              </table>
+            </div>
+            <div id="division-detail" class="division-detail" aria-live="polite">
+              <p>Select a division to explore the next step.</p>
+            </div>
+            <p class="ledger-source">Age bands: <a href="https://www.baseballsask.ca/assets/2026-divisional-chart.pdf" target="_blank" rel="noopener noreferrer">Baseball Sask 2026 divisional chart ↗</a>. Overage allowances may apply.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section desk-section" id="teamlinkt" aria-labelledby="desk-title">
+      <div class="wrap">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow light"><span class="section-no">02 /</span> LESS SEARCHING. MORE BASEBALL.</p>
+            <h2 id="desk-title">THE OPERATIONS DESK.</h2>
+          </div>
+          <div class="powered">YOUR SEASON, CONNECTED.<br><strong>TeamLinkt ↗</strong></div>
+        </div>
+        <div class="desk-tabs" role="tablist" aria-label="TeamLinkt tools">
+          <button id="tab-schedule" role="tab" aria-selected="true" aria-controls="desk-panel" data-tab="schedule" tabindex="0">01 <span>Schedule</span></button>
+          <button id="tab-standings" role="tab" aria-selected="false" aria-controls="desk-panel" data-tab="standings" tabindex="-1">02 <span>Scores &amp; standings</span></button>
+          <button id="tab-registration" role="tab" aria-selected="false" aria-controls="desk-panel" data-tab="registration" tabindex="-1">03 <span>Registration</span></button>
+          <button id="tab-app" role="tab" aria-selected="false" aria-controls="desk-panel" data-tab="app" tabindex="-1">04 <span>Team app</span></button>
+        </div>
+        <div id="desk-panel" class="desk-panel" role="tabpanel" aria-labelledby="tab-schedule" tabindex="0"></div>
+        <p class="desk-footnote">HMBA registration, schedules and team communications stay with TeamLinkt. 15U &amp; 18U are coordinated by East Central Baseball Association.</p>
+      </div>
+    </section>
+
+    <section class="section parks-section" id="ballparks" aria-labelledby="parks-title">
+      <div class="wrap">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow"><span class="section-no">03 /</span> SEE YOU AT THE DIAMOND</p>
+            <h2 id="parks-title">OUR HOME TURF.</h2>
+          </div>
+          <a class="text-link" data-link="locations" target="_blank" rel="noopener noreferrer">All TeamLinkt locations ↗</a>
+        </div>
+        <div class="parks-grid" id="parks"></div>
+      </div>
+    </section>
+
+    <section class="section resources-section" id="resources" aria-labelledby="resources-title">
+      <div class="wrap">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow"><span class="section-no">04 /</span> EVERYONE HAS A PART TO PLAY</p>
+            <h2 id="resources-title">AROUND THE CLUBHOUSE.</h2>
+          </div>
+        </div>
+        <div class="resource-layout">
+          <div class="parent-guide">
+            <h3>New season. Good questions.</h3>
+            <details>
+              <summary>How do I register my player?<span>+</span></summary>
+              <p>For Rally Cap, 11U and 13U, use the registration button to visit Humboldt Minor Baseball’s TeamLinkt forms. If your player is in 15U or 18U, baseball is run by East Central Baseball Association (ECBA) — contact HMBA if you need the current ECBA registration link.</p>
+            </details>
+            <details>
+              <summary>Which divisions does HMBA run vs. East Central Baseball?<span>+</span></summary>
+              <p>Humboldt Minor Baseball Association operates <strong>Rally Cap, 11U and 13U</strong> locally in Humboldt. Regional <strong>15U and 18U</strong> teams are operated by East Central Baseball Association (ECBA), uniting players from Humboldt and surrounding communities.</p>
+            </details>
+            <details>
+              <summary>What equipment and hat will my player need?<span>+</span></summary>
+              <p>Players bring their own glove, batting helmet, athletic supporter/cup, grey baseball pants (11U+) and cleats (runners are fine for Rally Cap). Ask your coach before buying a bat, as rules vary by division — <a data-link="batRules" target="_blank" rel="noopener noreferrer">check current Baseball Sask bat rules ↗</a>. For official team caps, HMBA typically uses the <a data-link="hatProduct" target="_blank" rel="noopener noreferrer">Richardson PTS20 Pulse R-Flex ↗</a> ordered through your team or association.</p>
+            </details>
+            <details>
+              <summary>Where do I find schedule or weather updates?<span>+</span></summary>
+              <p>Check your team’s TeamLinkt schedule and team chat. For weather or field changes, confirm with your coach before travelling. An unposted diamond status does not mean a field is open.</p>
+            </details>
+            <details>
+              <summary>Is financial assistance available?<span>+</span></summary>
+              <p>Yes. Families can apply through <a data-link="kidsport" target="_blank" rel="noopener noreferrer">KidSport Saskatchewan ↗</a> or Canadian Tire Jumpstart. Let the HMBA registrar know when registering so we can help coordinate your funding application.</p>
+            </details>
+          </div>
+
+          <div>
+            <div class="get-involved">
+              <span class="eyebrow">THE TEAM BEHIND THE TEAMS</span>
+              <h3>GOOD BASEBALL.<br>GREAT PEOPLE.</h3>
+              <p>Coaches. Umpires. Volunteers. Local supporters. A baseball community takes all of us.</p>
+              <a class="button red" data-link="contact" target="_blank" rel="noopener noreferrer">Get involved <span>↗</span></a>
+              <div class="resource-links">
+                <a data-link="baseballSask" target="_blank" rel="noopener noreferrer">Baseball Sask <span>↗</span></a>
+                <a data-link="baseballCanada" target="_blank" rel="noopener noreferrer">Baseball Canada <span>↗</span></a>
+              </div>
+            </div>
+
+            <aside class="headwear-card" id="headwear-card" aria-label="Team headwear standard"></aside>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="support-section">
+      <div class="wrap support-layout">
+        <div>
+          <p class="eyebrow light">COMMUNITY SUPPORT</p>
+          <h2>BACK THE NEXT<br>GENERATION.</h2>
+        </div>
+        <div>
+          <p>Help keep baseball growing in Humboldt. Connect with HMBA to ask about sponsorship and ways to support our players.</p>
+          <a class="button outline-light" data-link="contact" target="_blank" rel="noopener noreferrer">Become a supporter <span>↗</span></a>
+        </div>
+      </div>
+      <div class="wrap" id="sponsors"></div>
+    </section>
+
+    <div class="bumper">
+      <div class="wrap">
+        <img src="assets/dodger_nation_bumper.png" width="1736" height="461" alt="Eat blue, sleep blue, breathe blue. Dodger Nation. Wear blue, think blue, bleed blue." loading="lazy">
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <div class="wrap footer-main">
+      <a class="brand" href="#">
+        <img src="assets/HMBA_Logo_white.png" alt="Humboldt Minor Baseball Dodgers crest" width="60" height="60">
+        <span>HUMBOLDT<br>MINOR BASEBALL<span class="brand-sub">OUR CITY. OUR DODGERS.</span></span>
+      </a>
+      <div>
+        <span class="eyebrow">HOME BASE</span>
+        <p>Box 1706 · Humboldt, SK · S0K 2A0</p>
+        <a href="tel:+16395350217">639-535-0217</a>
+      </div>
+      <a class="text-link" data-link="contact" target="_blank" rel="noopener noreferrer">Contact the association ↗</a>
+    </div>
+    <div class="wrap footer-bottom">
+      <span>© <span id="copyright-year">2026</span> Humboldt Minor Baseball Association</span>
+      <span>Registration &amp; team tools powered by TeamLinkt</span>
+      <a href="#">BACK TO TOP ↑</a>
+    </div>
+  </footer>
+
+  <noscript>
+    <div class="noscript-note">
+      Enable JavaScript for the division finder and Operations Desk.
+      <a href="https://app.teamlinkt.com/register/find/humboldtbaseball">Registration</a> ·
+      <a href="https://humboldtminorbaseball.com/humboldtbaseball/Schedule">Schedule</a> ·
+      <a href="https://humboldtminorbaseball.com/humboldtbaseball/ContactUs">Contact HMBA</a>
+    </div>
+  </noscript>
+</body>
+</html>
