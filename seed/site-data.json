@@ -145,10 +145,22 @@
     "summary": "HMBA typically orders the Richardson PTS20 Pulse R-Flex cap for team headwear. Confirm sizing and order windows with your team manager or HMBA before purchasing.",
     "url": "https://richardsonsports.com/product/pts20-pulse-r-flex-hat",
     "specs": [
-      { "label": "PROFILE", "value": "Mid-Pro structured 6-panel" },
-      { "label": "FABRIC", "value": "Pulse poly-stretch (98% poly / 2% spandex · R-ACTIVE)" },
-      { "label": "VISOR & BAND", "value": "U-Form shapeable bill · Stay-Dri sweatband" },
-      { "label": "FIT & SIZES", "value": "R-Flex stretch fit · Youth (6 3/8–6 5/8), XS/S, S/M, L/XL" }
+      {
+        "label": "PROFILE",
+        "value": "Mid-Pro structured 6-panel"
+      },
+      {
+        "label": "FABRIC",
+        "value": "Pulse poly-stretch (98% poly / 2% spandex · R-ACTIVE)"
+      },
+      {
+        "label": "VISOR & BAND",
+        "value": "U-Form shapeable bill · Stay-Dri sweatband"
+      },
+      {
+        "label": "FIT & SIZES",
+        "value": "R-Flex stretch fit · Youth (6 3/8–6 5/8), XS/S, S/M, L/XL"
+      }
     ]
   },
   "parks": [
@@ -174,5 +186,28 @@
       "detail": "Grass fields near HCI for Rally Cap skill stations. Confirm your meeting spot with your coach."
     }
   ],
-  "sponsors": []
+  "sponsors": [],
+  "championships": [
+    {
+      "year": 2024,
+      "division": "11U AA Tier 1",
+      "opponent": "Unity Cardinals",
+      "runs": 16,
+      "against": 5,
+      "title": "A rematch in Prince Albert",
+      "story": "Unity handed Humboldt its only loss of the weekend, 16–12. The Dodgers got another shot at the Cardinals in the final and scored 16 runs of their own to bring home the provincial title.",
+      "source": "https://www.discoverhumboldt.com/articles/11u-humboldt-dodgers-win-2024-11u-aa-tier-1-provincial-championship"
+    },
+    {
+      "year": 2011,
+      "featureCard": true,
+      "division": "Midget AAA",
+      "opponent": "Regina Athletics",
+      "runs": 10,
+      "against": 3,
+      "title": "Next stop, nationals",
+      "story": "Humboldt beat the Regina Athletics to win the provincial title and earn a spot at the 2011 Baseball Canada Midget Championship in Regina. Midget AAA was the division name that season.",
+      "source": "https://www.baseballsask.ca/tournaments/provincial-championships/2011-provincial-championship-results"
+    }
+  ]
 }

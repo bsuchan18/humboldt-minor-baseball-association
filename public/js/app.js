@@ -111,9 +111,7 @@ const HMBA_HELPERS = {
 if (typeof window !== 'undefined') {
   window.HMBA_HELPERS = HMBA_HELPERS;
 }
-if (typeof module !== 'undefined' && module.exports) {
-  module.exports = HMBA_HELPERS;
-}
+export default HMBA_HELPERS;
 
 if (typeof document !== 'undefined' && document.getElementById('division-form')) {
   const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({
@@ -131,9 +129,78 @@ if (typeof document !== 'undefined' && document.getElementById('division-form'))
       const res = await fetch('content/site-data.json', { cache: 'no-store' });
       if (res.ok) return await res.json();
     } catch {
-      // Fallback for file:// local previews without a web server.
+      // The public site requires the local Worker.
     }
-    return window.HMBA_CONFIG;
+    document.querySelector('.tagline').textContent = 'Site data unavailable. Please refresh or contact HMBA.';
+    return null;
+  }
+
+  function initGameDay(config) {
+    const photos = (config.stories || []).filter(s => safeAssetPath(s.image));
+    if (!photos.length || config.visibility?.stories === false) {
+      $('photo-wall').hidden = true;
+      document.querySelector('.photo-controls').hidden = true;
+    } else {
+      let index = 0;
+      function showPhoto(step) {
+        index = (index + step + photos.length) % photos.length;
+        const story = photos[index];
+        const img = new Image();
+        img.alt = story.alt || '';
+        img.src = safeAssetPath(story.image);
+        $('photo-wall').replaceChildren(img);
+        $('photo-caption').textContent = String(index + 1).padStart(2, '0') + '  /  ' + story.eyebrow;
+      }
+      $('photo-next').onclick = () => showPhoto(1);
+      $('photo-prev').onclick = () => showPhoto(-1);
+      if (photos.length === 1) $('photo-next').hidden = $('photo-prev').hidden = true;
+      showPhoto(0);
+    }
+
+    const modal = $('game');
+    $('game-open').onclick = () => modal.showModal();
+    $('game-close').onclick = () => modal.close();
+    const choice = $('park-choice');
+    const parks = config.parks || [];
+    parks.forEach((park, i) => choice.add(new Option(park.name, i)));
+    function setPark() {
+      const park = parks[choice.value];
+      $('park-detail').textContent = park.label + ' · ' + park.detail;
+      $('park-route').href = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(park.location);
+    }
+    if (parks.length) {
+      choice.onchange = setPark;
+      setPark();
+    } else $('game-parks').hidden = true;
+
+    const items = ['Glove', 'Batting helmet', 'Uniform & cap', 'Cleats or runners', 'Supporter / cup', 'Water bottle'];
+    $('gear').innerHTML = items.map(name => `<label><input type="checkbox"> ${name}</label>`).join('');
+    const boxes = [...$('gear').querySelectorAll('input')];
+    function countGear() {
+      const total = boxes.filter(box => box.checked).length;
+      const progress = total / boxes.length;
+      const route = modal.querySelector('.base-run');
+      route.style.strokeDashoffset = 1 - progress;
+      $('runner').style.offsetDistance = progress * 100 + '%';
+      modal.querySelectorAll('.bases circle').forEach((base, i) => {
+        base.classList.toggle('reached', progress * 4 >= i + 1);
+      });
+      modal.classList.toggle('home-run', total === boxes.length);
+      $('packing-progress').max = boxes.length;
+      $('packing-progress').value = total;
+      $('packed').textContent = total === boxes.length ? 'All packed!' : total + ' / ' + boxes.length;
+      try { sessionStorage.setItem('hmba-bag', boxes.map(box => +box.checked).join('')); } catch {}
+    }
+    try {
+      const saved = sessionStorage.getItem('hmba-bag') || '';
+      boxes.forEach((box, i) => box.checked = saved[i] === '1');
+    } catch {}
+    $('packing').onchange = countGear;
+    $('bag-reset').onclick = () => {
+      $('packing').reset();
+      countGear();
+    };
+    countGear();
   }
 
   function initPublicSite(config) {
@@ -178,7 +245,10 @@ if (typeof document !== 'undefined' && document.getElementById('division-form'))
         ? ` Updated ${status.updatedAt.toLocaleString('en-CA', { timeZone: 'America/Regina', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })} SK time.`
         : '';
       $('field-note').textContent = status.message + updated;
+      $('game-status').textContent = 'Diamond report · ' + label;
+      $('game-note').textContent = status.message + updated;
     }
+    initGameDay(config);
     renderStatus();
     setInterval(renderStatus, 60000);
     document.addEventListener('visibilitychange', () => {
@@ -189,26 +259,81 @@ if (typeof document !== 'undefined' && document.getElementById('division-form'))
       `<article class="bulletin"><p class="eyebrow">${esc(b.category)}</p><h3>${esc(b.title)}</h3><p>${esc(b.text)}</p>${external(config.links[b.link], `${esc(b.action)} ↗`)}</article>`
     ).join('');
 
-    const storyWrap = $('story-cards');
-    if (storyWrap && Array.isArray(config.stories)) {
-      storyWrap.innerHTML = config.stories.map(s => {
-        const imgPath = safeAssetPath(s.image);
-        const actionHref = s.actionUrlKey ? config.links[s.actionUrlKey] : s.actionUrl;
-        const actionLink = s.actionLabel && actionHref ? external(actionHref, `${esc(s.actionLabel)} ↗`, 'hmba-action') : '';
-        const creditLink = s.creditLabel && s.creditUrl ? external(s.creditUrl, esc(s.creditLabel), 'hmba-credit') : '';
-        const imgTag = imgPath
-          ? `<img src="${esc(imgPath)}" alt="${esc(s.alt)}" width="${esc(s.width || 1600)}" height="${esc(s.height || 1200)}" loading="lazy">`
-          : '';
-        return `<article>${imgTag}<div class="hmba-feature-copy"><p class="eyebrow">${esc(s.eyebrow)}</p><h3>${esc(s.title)}</h3><p>${esc(s.summary)}</p>${actionLink}${creditLink}</div></article>`;
-      }).join('');
+    const finals = config.championships || [];
+    const banners = $('banners');
+    function showFinal(i) {
+      const game = finals[i];
+      [...banners.children].forEach((el, n) => el.setAttribute('aria-pressed', String(n === i)));
+      const row = (team, runs) => `<div class="score-row"><span>${esc(team)}</span><b>${esc(runs)}</b></div>`;
+      $('scoreboard').innerHTML = `<div class="board-date">${esc(game.year)} · ${esc(game.division)} <span>FINAL</span></div>
+        ${row('Humboldt Dodgers',game.runs)}${row(game.opponent,game.against)}
+        <div class="lamps" aria-hidden="true">★ &nbsp; PROVINCIAL CHAMPIONS &nbsp; ★</div>`;
+      $('final-story').innerHTML = `<h3>${esc(game.title)}</h3><p>${esc(game.story)}</p>${external(game.source,'View the result ↗','text-link')}`;
     }
+    if (finals.length) {
+      banners.innerHTML = finals.map(g => `<button class="banner" type="button" aria-controls="scoreboard final-story">
+        <svg aria-hidden="true" viewBox="0 0 110 106"><use href="#cup"/></svg>
+        <strong>${esc(g.year)}</strong><span>${esc(g.division)}</span></button>`).join('');
+      [...banners.children].forEach((el, i) => el.onclick = () => showFinal(i));
+      showFinal(0);
+      // Replay once when the historical scoreboard first comes into view.
+      if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        const observer = new IntersectionObserver(entries => {
+          if (!entries.some(e => e.isIntersecting)) return;
+          observer.disconnect();
+          $('scoreboard').classList.add('in-view');
+        }, { threshold: 0.5 });
+        observer.observe($('scoreboard'));
+      }
+    } else $('our-stories').hidden = true;
+
+    const cards = (config.stories || []).map((s, i) => ({
+      label:s.eyebrow, title:s.title, text:s.summary, image:s.image, alt:s.alt,
+      link:s.actionUrlKey ? config.links[s.actionUrlKey] : s.actionUrl,
+      action:s.actionLabel, credit:s.creditLabel, source:s.creditUrl
+    }));
+    cards.unshift(...(config.spotlights || []));
+    const classic = finals.find(g => g.featureCard);
+    if (classic) cards.push({label:'THE ARCHIVE / ' + classic.year, title:classic.division + ' champions',
+      text:classic.story, image:'assets/HMBA_Logo_white.png', alt:'Humboldt Minor Baseball crest',
+      action:'See the final score',link:classic.source, crest:true});
+    $('story-cards').innerHTML = cards.map((card,i) => {
+      const img = safeAssetPath(card.image);
+      return `<article>
+        <button type="button" class="trading" aria-pressed="false" aria-label="Flip card ${i+1}: ${esc(card.title)}">
+          <span class="face front">
+            <span class="series">HUMBOLDT DODGERS <b>№ ${String(i+1).padStart(2,'0')}</b></span>
+            <span class="portrait ${card.crest ? 'seal' : ''}">${img ? `<img loading="lazy" src="${esc(img)}" alt="${esc(card.alt)}">` : ''}</span>
+            <span class="card-name"><small>${esc(card.label)}</small><strong>${esc(card.title)}</strong></span>
+            <span class="flip-label">↻ &nbsp; FLIP CARD</span>
+          </span>
+          <span class="face back" aria-hidden="true">
+            <span class="series">HUMBOLDT · SK <b>★ ★ ★</b></span>
+            <strong>${esc(card.title)}</strong><span class="bio">${esc(card.text)}</span>
+            <span class="flip-label">↻ &nbsp; SHOW FRONT</span>
+          </span>
+        </button>
+        <div class="card-links">${card.action ? external(card.link,esc(card.action)+' ↗','text-link') : ''}
+          ${card.credit ? external(card.source,esc(card.credit),'hmba-credit') : ''}</div>
+      </article>`;
+    }).join('');
+    document.querySelectorAll('.trading').forEach(card => {
+      card.onclick = () => {
+        const flipped = card.getAttribute('aria-pressed') !== 'true';
+        card.setAttribute('aria-pressed',String(flipped));
+        card.querySelector('.front').setAttribute('aria-hidden',String(flipped));
+        card.querySelector('.back').setAttribute('aria-hidden',String(!flipped));
+        if (flipped) card.setAttribute('aria-description',card.querySelector('.bio').textContent);
+        else card.removeAttribute('aria-description');
+      };
+    });
 
     let selectedDivision = '';
     function divisionActionLink(d) {
       if (d.operator === 'ECBA') {
         return external(config.links.contact, 'Contact HMBA for East Central Baseball info ↗');
       }
-      return external(config.links.registration, 'View HMBA registration forms ↗');
+      return external(config.links.registration, 'Register on TeamLinkt ↗');
     }
 
     function selectDivision(id, moveToDetail = false) {
@@ -263,7 +388,7 @@ if (typeof document !== 'undefined' && document.getElementById('division-form'))
         $('finder-result').innerHTML = `<span class="eyebrow">${esc(config.season)} REFERENCE · BORN ${esc(birthYear)}</span><strong>${esc(d.name)}</strong><p class="division-operator-note">RUN BY EAST CENTRAL BASEBALL ASSOCIATION</p><p>15U and 18U are operated regionally by East Central Baseball Association rather than HMBA.</p>${external(config.links.contact, 'Ask HMBA for ECBA registration contact ↗')}`;
         return;
       }
-      $('finder-result').innerHTML = `<span class="eyebrow">${esc(config.season)} REFERENCE · BORN ${esc(birthYear)}</span><strong>${esc(d.name)}</strong><p class="division-operator-note">RUN BY HUMBOLDT MINOR BASEBALL (HMBA)</p><p>${esc(d.id === 'rally' ? 'Ask HMBA about starting age and local groupings.' : d.focus)}</p><p>Confirm placement and any overage allowance with HMBA.</p>`;
+      $('finder-result').innerHTML = `<span class="eyebrow">${esc(config.season)} REFERENCE · BORN ${esc(birthYear)}</span><strong>${esc(d.name)}</strong><p class="division-operator-note">RUN BY HUMBOLDT MINOR BASEBALL (HMBA)</p><p>${esc(d.id === 'rally' ? 'Ask HMBA about starting age and local groupings.' : d.focus)}</p><p>Confirm placement and any overage allowance with HMBA.</p>${divisionActionLink(d)}`;
     });
 
     const views = {
@@ -291,10 +416,9 @@ if (typeof document !== 'undefined' && document.getElementById('division-form'))
         title: 'YOUR NEXT INNING.',
         eyebrow: 'HMBA · RALLY CAP, 11U & 13U',
         description: 'Explore available HMBA registration forms in TeamLinkt. (For 15U and 18U, players register through East Central Baseball Association.)',
-        action: 'Find HMBA registration forms',
+        action: 'Register on TeamLinkt',
         sideTitle: 'BEFORE YOU SIGN UP.',
         sideText: 'Have your player’s details ready. Looking for KidSport or Jumpstart support, or 15U/18U ECBA contacts? Reach out to HMBA.',
-        widget: 'registrationUrl',
         link: 'registration'
       },
       app: {

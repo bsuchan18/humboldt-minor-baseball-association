@@ -1,44 +1,39 @@
-# Humboldt Minor Baseball Association — Website & Admin Portal
+# HMBA Clubhouse · Phase 1
 
-Official **Dodger Nation** static website and GitHub-backed Admin Portal for the Humboldt Minor Baseball Association (HMBA) in Humboldt, Saskatchewan.
+The public site and volunteer dashboard run locally on one Cloudflare Worker. No accounts, billing, external writes or production credentials are required. The original website and earlier demos remain separate.
 
-## Division Coverage
+See [SETUP.md](SETUP.md) for the volunteer walkthrough and launch checklist. Build the standalone demo with node scripts/volunteer.mjs.
 
-- **Operated by HMBA**: Rally Cap, 11U Dodgers, and 13U Dodgers
-- **Operated by East Central Baseball Association (ECBA)**: 15U and 18U regional teams
+## Branch and deployment
 
-## File Structure
+This branch replaces the static website with a Cloudflare Worker. Keep main on GitHub Pages while testing. The previous Pages workflow uploaded the entire repository and is intentionally absent here. Do not merge until the hosting migration is ready.
 
-- `index.html` — Public website reading `content/site-data.json` (with `js/site-config.js` fallback for local `file://` preview)
-- `admin/` — GitHub-backed Clubhouse Admin (`admin/index.html`, `admin/admin.css`, `admin/admin.js`)
-- `content/site-data.json` — Editable site content, section visibility toggles, diamond status, Facebook photo stories, divisions, ballparks, and links
-- `css/styles.css` & `css/brand.css` — Deep Navy (`#20366D`), Dodger Red (`#E82036`), Prairie Sky (`#C6D9EE`), and Warm Cream (`#F6F3EB`) design system
-- `js/app.js` — Interactive UI rendering, season rollover helpers, and validation utilities
-- `assets/` — Official HMBA crest (`HMBA_Logo_white.png`), Dodger Nation bumper (`dodger_nation_bumper.png`), and `assets/photos/` for Facebook community photos
-- `tests/app.test.js` — Node.js unit tests (`node --test`)
-- `.github/workflows/pages.yml` — Static deployment workflow for GitHub Pages
+## Start locally on Windows
 
-## Using the Admin Portal (`/admin`)
+Use Node 24 and PowerShell. From this directory run:
 
-1. Open `/admin/` on the live site (or locally over HTTP).
-2. Create a **Fine-Grained Personal Access Token** in GitHub (`Settings → Developer settings → Fine-grained tokens`) scoped **only** to `humboldt-minor-baseball-association` with **Contents: Read and write**.
-3. Paste the token in Step 1 of `/admin/` and click **Connect & Load Live Data**.
-4. From `/admin/`, you can:
-   - **Flip Diamond Status** (`OPEN`, `CAUTION`, `CLOSED`, `UNPOSTED`) with automatic Saskatchewan timestamps (expires after 24 hours).
-   - **Show/Hide Sections** via visibility toggles (Registration CTA, Diamond Report, Noticeboard, Photo Stories, Divisions, Operations Desk, Ballparks, Team Cap Card, Sponsors).
-   - **Roll Over to the 2027 Division Guide** in one click (*Season & Divisions → Advance to 2027 Guide*) and test any birth year before publishing.
-   - **Upload Facebook Photos** directly from your phone or laptop (automatically resized & compressed in your browser before committing to `assets/photos/`).
-   - **Update Bulletins, Sponsors, Ballparks, TeamLinkt Widgets & Richardson PTS20 Cap Info**.
-5. Click **Publish to Live Site ↑** — changes commit directly to `main` and redeploy via GitHub Pages in ~45 seconds.
-
-## Team Headwear Standard
-
-Team hats typically use the **Richardson PTS20 Pulse R-Flex** (`https://richardsonsports.com/product/pts20-pulse-r-flex-hat`), editable in `/admin/` under **Links, TeamLinkt & Cap**.
-
-## Verification
-
-Run the test suite with Node.js:
-
-```bash
-node --test tests/app.test.js
+```powershell
+.\Start-Clubhouse.ps1
 ```
+
+Open [the public site](http://127.0.0.1:8787/) and [the volunteer dashboard](http://127.0.0.1:8787/admin/). Keep the terminal open. Ctrl+C stops the server. The launcher installs packages on a fresh checkout, initializes missing storage, rebuilds the UI and starts Wrangler. For manual setup use npm ci, npm run setup, then npm run dev. Running setup again reapplies pending migrations and reseeds the two pictures. Existing season rows are preserved.
+
+## Registration
+
+Rally Cap, 11U and 13U share one [TeamLinkt registration directory](https://app.teamlinkt.com/register/find/humboldtbaseball). The public site and local admin read links.registration from the published D1 season. The JavaScript-free fallback is in public/index.html. Keep it aligned if the directory changes. ECBA handles 15U and 18U.
+
+All registration, participant reporting and payments stay on TeamLinkt. No imports, division-specific overrides or checkout widgets are active. The previous standalone registrar demo and parser remain for reference only. Existing database tables are preserved and unused. Do not distribute the old demo to volunteers.
+
+## Architecture and limits
+
+- Vite, React, TypeScript and Tailwind power the registrar. The public HTML, CSS and JS in public/ retain the existing design. Astro was unavailable offline. The public app requires the Worker.
+- src/worker.ts serves public season data, R2 photos and a local-only dashboard. The old registration APIs are disabled.
+- src/schema.ts defines the Drizzle schema. Generate SQL with npx drizzle-kit generate and apply locally with npm run migrate. The .wrangler directory contains local state. Deleting it loses changes.
+- Run npm run check and npm test. Tests use Node's runner and isolated Miniflare D1 and R2 resources. Rebuild after UI edits.
+- No TeamLinkt API, synchronization, account provisioning, Git remote or live deployment is configured.
+
+## Next milestones
+
+1. Confirm the 2027 division guide before publication.
+2. Set up association accounts, Access authentication, permissions, backups and audit logging.
+3. Add volunteer publishing workflows for notices, stories and diamond status.

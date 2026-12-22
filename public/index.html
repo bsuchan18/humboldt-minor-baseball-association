@@ -5,21 +5,23 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#20366d">
   <meta name="description" content="Your Humboldt Minor Baseball clubhouse. Rally Cap, 11U and 13U divisions, 15U & 18U East Central Baseball pathway, local ballparks, and TeamLinkt registration and schedules.">
-  <title>Humboldt Minor Baseball • Dodger Nation</title>
+  <title>Humboldt Minor Baseball • Dodgers Nation</title>
   <link rel="icon" type="image/png" href="assets/HMBA_Logo_white.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&family=DM+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/styles.css">
   <link rel="stylesheet" href="css/brand.css">
-  <script src="js/site-config.js" defer></script>
-  <script src="js/app.js" defer></script>
+
+  <script src="js/app.js" type="module"></script>
+  <link rel="stylesheet" href="css/gameday.css">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
   <div class="topline">
     <div class="wrap">
-      <span>HUMBOLDT, SASKATCHEWAN <span class="top-separator">/</span> HOME OF THE DODGERS · RALLY CAP · 11U · 13U</span>
+      <span>HOME OF THE DODGERS <span class="top-extra"> / RALLY CAP · 11U · 13U</span></span>
+      <a class="mobile-register" data-link="registration" data-section="registrationCta" target="_blank" rel="noopener noreferrer">Registration ↗</a>
       <a data-link="app" target="_blank" rel="noopener noreferrer">TeamLinkt app ↗</a>
     </div>
   </div>
@@ -36,9 +38,9 @@
       <nav id="main-nav" aria-label="Main navigation">
         <a href="#divisions" data-section="divisions">Divisions</a>
         <a href="#teamlinkt" data-section="operationsDesk">Schedules &amp; scores</a>
-        <a href="#our-stories" data-section="stories">Our stories</a>
+        <a href="#our-stories" data-section="stories">Cards &amp; trophies</a>
         <a href="#ballparks" data-section="ballparks">Ballparks</a>
-        <a href="#resources">The clubhouse</a>
+        <a href="#resources">Family guide</a>
         <a class="button red small" data-link="registration" data-section="registrationCta" target="_blank" rel="noopener noreferrer">Registration <span>↗</span></a>
       </nav>
     </div>
@@ -46,46 +48,26 @@
 
   <main id="main">
     <section class="hero" aria-labelledby="hero-title">
-      <div class="wrap hero-layout">
-        <div class="hero-copy">
-          <p class="eyebrow light"><span class="red-square"></span> OUR CITY. OUR TEAM. OUR DODGERS.</p>
-          <h1 id="hero-title">THIS IS<br>DODGER<br><span>NATION.</span></h1>
-          <p class="hero-intro">A place to belong. A chance to grow.<br>A whole city behind you.</p>
+      <div class="photo-wall" data-section="stories" id="photo-wall"></div>
+      <div class="wrap lineup">
+        <div>
+          <p class="eyebrow light"><i></i> HUMBOLDT, SASKATCHEWAN</p>
+          <h1 id="hero-title" aria-label="Dodgers Nation">
+            <img src="assets/dodgers_script.png" alt="Dodgers" width="1772" height="780">
+            <span>NATION</span>
+          </h1>
+          <p class="tagline">Our city. Our team. Our Dodgers.</p>
           <div class="hero-actions">
-            <a class="button red" data-link="registration" data-section="registrationCta" target="_blank" rel="noopener noreferrer">Find registration <span>↗</span></a>
-            <a class="button outline-light" href="#our-stories" data-section="stories">Meet Dodger Nation <span>↓</span></a>
+            <button class="button red" id="game-open" aria-haspopup="dialog">Game day <span>→</span></button>
+            <a class="button outline-light" href="#divisions" data-section="divisions">Find your division <span>↓</span></a>
           </div>
+          <a class="club-jump" data-section="stories" href="#our-stories">★ &nbsp; Trophy room &amp; baseball cards &nbsp; ↓</a>
         </div>
-        <div class="diamond-art" aria-hidden="true">
-          <div class="art-top"><span>HUMBOLDT BASEBALL</span><span>52.20° N / 105.13° W</span></div>
-          <svg class="field" viewBox="0 0 540 460" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M270 398L52 178Q270 -78 488 178L270 398Z" fill="#2e477e" stroke="#94a5c3" stroke-width="1"/>
-            <path d="M270 398L98 194Q270 1 442 194L270 398Z" stroke="#6f85af" stroke-width="1" stroke-dasharray="3 7"/>
-            <path d="M270 398L153 281L270 164L387 281L270 398Z" fill="#e4d5b6"/>
-            <path d="M270 368L183 281L270 194L357 281L270 368Z" fill="#20366d"/>
-            <path d="M270 426L23 179M270 426L517 179" stroke="#f5f1e8" stroke-width="2"/>
-            <circle cx="270" cy="281" r="23" fill="#e4d5b6"/>
-            <path d="M261 281H279" stroke="#20366d" stroke-width="4"/>
-            <path d="M258 390H282V402L270 413L258 402Z" fill="#f9f6ef"/>
-            <path d="M153 272L162 281L153 290L144 281Z M270 155L279 164L270 173L261 164Z M387 272L396 281L387 290L378 281Z" fill="#fff"/>
-            <path d="M206 435Q270 450 334 435" stroke="#f5f1e8" stroke-width="1"/>
-            <circle cx="455" cy="88" r="37" fill="#ef2639"/>
-            <path d="M432 59Q452 88 432 117M478 59Q458 88 478 117" stroke="#f5f1e8" stroke-width="2"/>
-            <path d="M436 72L445 69M440 84L449 81M439 96L448 98M435 106L444 110M465 70L474 73M461 82L470 85M462 98L471 95M466 110L475 106" stroke="#f5f1e8" stroke-width="2"/>
-          </svg>
-          <div class="home-ticket">
-            <span class="ticket-star">✦</span>
-            <div>
-              <span class="eyebrow">HOME FIELD ADVANTAGE</span>
-              <strong>ONE CITY. BIG HEART.</strong>
-            </div>
-            <span class="ticket-no">HMBA<br>SK / CA</span>
-          </div>
+        <div class="photo-controls" data-section="stories">
+          <a href="#cards" id="photo-caption" aria-live="polite"></a>
+          <button id="photo-prev" aria-label="Previous photo">←</button>
+          <button id="photo-next" aria-label="Next photo">→</button>
         </div>
-      </div>
-      <div class="hero-bottom wrap">
-        <span>BUILT ON DIRT. BACKED BY COMMUNITY.</span>
-        <a href="#teamlinkt">HEAD TO THE OPERATIONS DESK <span>↓</span></a>
       </div>
     </section>
 
@@ -94,9 +76,49 @@
         <span class="status-label">DIAMOND REPORT</span>
         <span id="field-status"><span class="status-dot"></span> Status not posted</span>
         <span id="field-note">Check with your coach before heading out.</span>
-        <a href="#ballparks">Find a diamond ↗</a>
+        <a href="#ballparks" data-section="ballparks">Find a diamond ↗</a>
       </div>
     </div>
+
+    <section id="our-stories" data-section="stories" aria-labelledby="room-title">
+      <div class="wrap hall">
+        <div class="cabinet">
+          <p class="eyebrow">HUMBOLDT &nbsp; / &nbsp; PROVINCIAL CHAMPIONS</p>
+          <h2 id="room-title">THE TROPHY ROOM.</h2>
+          <p>Choose a banner to see the championship final.</p>
+          <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+            <defs>
+              <linearGradient id="gold"><stop stop-color="#b77a2c"/><stop offset=".28" stop-color="#fff3ac"/><stop offset=".56" stop-color="#edba56"/><stop offset=".85" stop-color="#ffe397"/><stop offset="1" stop-color="#b67726"/></linearGradient>
+              <symbol id="cup" viewBox="0 0 110 106">
+                <path d="M28 16H6Q5 50 41 52M82 16H104Q105 50 69 52" stroke="#eabd61" stroke-width="6" fill="none"/>
+                <path fill="url(#gold)" d="M22 6H88Q86 56 61 62V73L76 82H34L49 73V62Q24 56 22 6M28 86H82V99H28Z"/>
+                <path d="M19 6H91M24 100H86" stroke="#ffe192" stroke-width="5"/>
+                <path fill="#88521c" d="M55 17L59 27 70 28 61 35 64 46 55 40 46 46 49 35 40 28 51 27Z"/>
+              </symbol>
+            </defs>
+          </svg>
+          <div id="banners" role="group" aria-label="Championship years"></div>
+        </div>
+        <div class="finals">
+          <div id="scoreboard" aria-live="polite" aria-atomic="true"></div>
+          <div id="final-story"></div>
+        </div>
+      </div>
+    </section>
+    <section class="section home-stories" id="cards" data-section="stories" aria-labelledby="stories-title">
+      <div class="wrap">
+        <div class="section-heading">
+          <div><p class="eyebrow">HUMBOLDT BASEBALL &nbsp; / &nbsp; SERIES 01</p>
+            <h2 id="stories-title">DODGERS BASEBALL CARDS.</h2></div>
+          <a class="text-link" data-link="facebook" target="_blank" rel="noopener noreferrer">Follow on Facebook ↗</a>
+        </div>
+        <div id="story-cards"></div>
+        <div class="stories-footer">
+          <p>Have a team photo or a favourite Dodgers memory?</p>
+          <a class="text-link" data-link="contact" target="_blank" rel="noopener noreferrer">Share your story ↗</a>
+        </div>
+      </div>
+    </section>
 
     <div class="wrap opening-grid">
       <section class="welcome">
@@ -119,23 +141,6 @@
         <a class="board-contact" data-link="contact" target="_blank" rel="noopener noreferrer">Have a question? Get in touch <span>↗</span></a>
       </aside>
     </div>
-
-    <section class="section home-stories" id="our-stories" data-section="stories" aria-labelledby="stories-title">
-      <div class="wrap">
-        <div class="section-heading">
-          <div>
-            <p class="eyebrow">OUR PEOPLE. OUR PRIDE.</p>
-            <h2 id="stories-title">THIS IS DODGER NATION.</h2>
-          </div>
-          <a class="text-link" data-link="facebook" target="_blank" rel="noopener noreferrer">Follow on Facebook ↗</a>
-        </div>
-        <div class="hmba-features" id="story-cards"></div>
-        <div class="stories-footer">
-          <p>Photos featured from Humboldt Minor Baseball’s Facebook community updates.</p>
-          <a class="text-link" data-link="contact" target="_blank" rel="noopener noreferrer">Share a team photo or story ↗</a>
-        </div>
-      </div>
-    </section>
 
     <section class="section division-section" id="divisions" data-section="divisions" aria-labelledby="divisions-title">
       <div class="wrap">
@@ -328,5 +333,51 @@
       <a href="https://humboldtminorbaseball.com/humboldtbaseball/ContactUs">Contact HMBA</a>
     </div>
   </noscript>
+  <dialog id="game" aria-labelledby="game-title">
+    <div class="game-head">
+      <button aria-label="Close game day" id="game-close">×</button>
+      <p class="eyebrow light">HUMBOLDT DODGERS</p>
+      <h2 id="game-title">GAME DAY.</h2>
+      <div aria-hidden="true"><svg class="field" viewBox="0 0 540 460" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M270 398L52 178Q270 -78 488 178L270 398Z" fill="#2e477e" stroke="#94a5c3" stroke-width="1"/>
+            <path d="M270 398L98 194Q270 1 442 194L270 398Z" stroke="#6f85af" stroke-width="1" stroke-dasharray="3 7"/>
+            <path d="M270 398L153 281L270 164L387 281L270 398Z" fill="#e4d5b6"/>
+            <path d="M270 368L183 281L270 194L357 281L270 368Z" fill="#20366d"/>
+            <path d="M270 426L23 179M270 426L517 179" stroke="#f5f1e8" stroke-width="2"/>
+            <circle cx="270" cy="281" r="23" fill="#e4d5b6"/>
+            <path d="M261 281H279" stroke="#20366d" stroke-width="4"/>
+            <path d="M258 390H282V402L270 413L258 402Z" fill="#f9f6ef"/>
+            <path d="M153 272L162 281L153 290L144 281Z M270 155L279 164L270 173L261 164Z M387 272L396 281L387 290L378 281Z" fill="#fff"/>
+            <path d="M206 435Q270 450 334 435" stroke="#f5f1e8" stroke-width="1"/>
+            <circle cx="455" cy="88" r="37" fill="#ef2639"/>
+            <path d="M432 59Q452 88 432 117M478 59Q458 88 478 117" stroke="#f5f1e8" stroke-width="2"/>
+            <path d="M436 72L445 69M440 84L449 81M439 96L448 98M435 106L444 110M465 70L474 73M461 82L470 85M462 98L471 95M466 110L475 106" stroke="#f5f1e8" stroke-width="2"/>
+            <g class="bases" fill="#ff354b" stroke="#fff" stroke-width="4">
+              <circle cx="387" cy="281" r="18"/><circle cx="270" cy="164" r="18"/><circle cx="153" cy="281" r="18"/><circle cx="270" cy="398" r="18"/>
+            </g>
+            <path class="base-run" d="M270 398L387 281L270 164L153 281Z" pathLength="1" stroke="#ff3249" stroke-width="12"/>
+            <circle id="runner" r="14" fill="#fff" stroke="#e82036" stroke-width="5"/>
+          </svg></div>
+    </div>
+    <div class="game-body">
+      <div data-section="diamondReport"><strong id="game-status"></strong><p id="game-note"></p></div>
+      <div class="game-links" data-section="operationsDesk">
+        <a data-link="schedule" target="_blank" rel="noopener">Schedule ↗</a>
+        <a data-link="standings" target="_blank" rel="noopener">Scores ↗</a>
+      </div>
+      <div id="game-parks" data-section="ballparks">
+        <label for="park-choice">Where are you playing?</label>
+        <select id="park-choice"></select>
+        <p id="park-detail"></p>
+        <a id="park-route" target="_blank" rel="noopener">Open in Google Maps ↗</a>
+      </div>
+      <form id="packing">
+        <strong>Pack your bag</strong> <output id="packed" aria-live="polite"></output>
+        <progress id="packing-progress" value="0" max="6"></progress>
+        <div id="gear"></div>
+        <button type="button" id="bag-reset">Reset checklist</button>
+      </form>
+    </div>
+  </dialog>
 </body>
 </html>

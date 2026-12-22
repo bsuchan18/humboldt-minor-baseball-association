@@ -1,10 +1,7 @@
-'use strict';
-
-const fs = require('node:fs');
-const path = require('node:path');
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const fallbackConfig = require('../js/site-config.js');
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import siteData from '../seed/site-data.json' with {type:'json'}
+import helpers from '../public/js/app.js'
 const {
   findDivision,
   safeHttps,
@@ -14,16 +11,11 @@ const {
   rolloverSeason,
   slugifyFilename,
   validateSiteData
-} = require('../js/app.js');
-
-const siteData = JSON.parse(
-  fs.readFileSync(path.join(__dirname, '..', 'content', 'site-data.json'), 'utf8')
-);
-
-test('content/site-data.json passes validateSiteData and matches fallback schema', () => {
+ } = helpers
+test('public season seed is valid', () => {
   const res = validateSiteData(siteData);
   assert.equal(res.ok, true, res.errors.join('; '));
-  assert.equal(siteData.season, fallbackConfig.season);
+  assert.equal(siteData.season, 2026);
   assert.equal(siteData.divisions.length, 5);
 });
 
