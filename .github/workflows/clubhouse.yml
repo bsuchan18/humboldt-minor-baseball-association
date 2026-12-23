@@ -1,0 +1,68 @@
+name: Clubhouse
+
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: [develop]
+
+permissions:
+  contents: read
+
+env:
+  WRANGLER_SEND_METRICS: 'false'
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm run check
+      - run: npm test
+      - run: npm run build
+      - run: node scripts/development.mjs
+
+  deploy:
+    needs: check
+    if: github.event_name == 'push' && github.ref == 'refs/heads/develop' && github.repository == 'bsuchan18/humboldt-minor-baseball-association'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: clubhouse-development
+      cancel-in-progress: false
+    environment:
+      name: development
+      url: https://hmba-clubhouse-dev.humboldt-minor-baseball.workers.dev
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm run build
+      - run: node scripts/development.mjs
+      - name: Deploy the current develop tip without reseeding D1
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [[ -z "$CLOUDFLARE_API_TOKEN" ]]; then
+            echo "::error::Configure CLOUDFLARE_API_TOKEN in the development environment and re-run this job."
+            exit 1
+          fi
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/develop" --jq .object.sha)
+          if [[ "$latest" != "$GITHUB_SHA" ]]; then
+            echo "::notice::A newer commit is on develop. Skipping this deployment."
+            exit 0
+          fi
+          unset GH_TOKEN
+          ./node_modules/.bin/wrangler deploy --config wrangler.dev.toml
