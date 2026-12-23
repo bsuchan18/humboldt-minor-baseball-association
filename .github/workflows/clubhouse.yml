@@ -65,4 +65,10 @@ jobs:
             exit 0
           fi
           unset GH_TOKEN
-          ./node_modules/.bin/wrangler deploy --config wrangler.dev.toml
+          # Deploy code only. The account manages the workers.dev route.
+          wrangler=./node_modules/.bin/wrangler
+          output=$(mktemp)
+          WRANGLER_OUTPUT_FILE_PATH="$output" "$wrangler" versions upload --config wrangler.dev.toml --message "$GITHUB_SHA"
+          version=$(jq -er 'select(.type == "version-upload") | .version_id' "$output")
+          [[ "$version" =~ ^[0-9a-fA-F-]{36}$ ]]
+          "$wrangler" versions deploy "$version@100%" --config wrangler.dev.toml --yes
