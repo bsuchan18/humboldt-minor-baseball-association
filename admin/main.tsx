@@ -18,13 +18,13 @@ async function request(role:Role,board?:View,change?:Change):Promise<View>{
   if(!res.ok)throw Error(data.error||'Unable to load the board.')
   return data
 }
-function App(){
-  const [role,setRole]=useState<Role>('Editor')
+function App({initial,local}:{initial:Role,local:boolean}){
+  const [role,setRole]=useState<Role>(initial)
   const [board,setBoard]=useState<View>()
   const [draft,setDraft]=useState<Change>({action:'submit',kind:'Notice'})
   const [busy,setBusy]=useState(false)
   const [msg,setMsg]=useState('')
-  const [section,setSection]=useState('Review')
+  const [section,setSection]=useState(initial==='Editor'?'Review':initial==='Coach'?'Write':'Diamonds')
   const [state,setState]=useState('')
   const [note,setNote]=useState('')
   useEffect(()=>{
@@ -60,12 +60,12 @@ function App(){
     </div></header>
     <main>
       <div className="flex items-end justify-between flex-wrap gap-3 mb-5">
-        <div><small>{demo?'OFFLINE DEMO · RESETS ON REFRESH':'LOCAL PREVIEW'} · {board?.year}</small><h1>Volunteer desk</h1></div>
-        <label>Preview role<select value={role} disabled={busy} onChange={e=>{
+        <div><small>{demo?'OFFLINE DEMO · RESETS ON REFRESH':local?'LOCAL PREVIEW':'HMBA DEVELOPMENT'} · {board?.year}</small><h1>Volunteer desk</h1></div>
+        {local?<label>Preview role<select value={role} disabled={busy} onChange={e=>{
           const r=e.target.value as Role
           setBoard(undefined);setRole(r);setSection(r==='Editor'?'Review':r==='Grounds'?'Diamonds':'Write')
           setMsg('');setDraft({action:'submit',kind:'Notice'});setState('');setNote('')
-        }}>{roles.map(r=><option key={r}>{r}</option>)}</select></label>
+        }}>{roles.map(r=><option key={r}>{r}</option>)}</select></label>:<strong>{role}</strong>}
       </div>
       <div className="grid gap-3 sm:grid-cols-3">
        {role!=='Grounds'&&<><div className="stat"><small>FOR REVIEW</small><strong>{queue.filter(p=>p.stage==='Review').length}</strong></div>
@@ -109,8 +109,14 @@ function App(){
           <button className="primary" disabled={busy}>Update diamond report</button>
         </form>}
       </section>
-      <p>{demo?'This demo uses sample roles. Changes stay in this tab.':'Local test roles only. Changes are saved to this computer.'} Registration and payments stay with TeamLinkt.</p>
+      <p>{demo?'This demo uses sample roles. Changes stay in this tab.':local?'Local test roles only. Changes are saved to this computer.':'Development site. Use sample data only.'} Registration and payments stay with TeamLinkt.</p>
     </main>
   </>
 }
-createRoot(document.getElementById('root')!).render(<App/>)
+const root=createRoot(document.getElementById('root')!)
+if(demo)root.render(<App initial="Editor" local={true}/>)
+else fetch('/api/me').then(async r=>{
+  if(!r.ok)throw Error()
+  const me=await r.json() as {role?:Role;local:boolean}
+  root.render(<App initial={me.role??'Editor'} local={me.local}/>)
+}).catch(()=>root.render(<main>Sign in with an approved HMBA account and reload.</main>))

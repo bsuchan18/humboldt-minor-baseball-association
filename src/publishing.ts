@@ -1,5 +1,5 @@
 export type Role='Coach'|'Editor'|'Grounds'
-export type Post={id:string,kind:'Notice'|'Spotlight',title:string,text:string,consent:boolean,stage:'Review'|'Published'|'Returned'|'Archived',author:Role,expires:string}
+export type Post={id:string,owner?:string,kind:'Notice'|'Spotlight',title:string,text:string,consent:boolean,stage:'Review'|'Published'|'Returned'|'Archived',author:Role,expires:string}
 export type Board={revision:number,posts:Post[],field?:{state:string,message:string,updatedAt:string}}
 export type Change={action:'submit'|'publish'|'return'|'archive'|'field',id?:string,kind?:Post['kind'],title?:string,text?:string,expires?:string,consent?:boolean,state?:string,message?:string}
 export const empty=():Board=>({revision:0,posts:[]})
@@ -10,7 +10,7 @@ function line(value:unknown,max:number){
 export function expired(p:Post,now=Date.now()){
   return !!p.expires && Date.parse(p.expires+'T23:59:59.999-06:00')<now
 }
-export function apply(board:Board,role:Role,c:Change,now=Date.now()):Board {
+export function apply(board:Board,role:Role,c:Change,now=Date.now(),owner?:string):Board {
   const next=structuredClone(board)
   next.revision++
   if(c.action==='field'){
@@ -22,12 +22,12 @@ export function apply(board:Board,role:Role,c:Change,now=Date.now()):Board {
   if(role!=='Coach'&&role!=='Editor')throw Error('Content access required.')
   const post=next.posts.find(p=>p.id===c.id)
   if(c.action==='submit'){
-    if(c.id&&(!post||post.stage!=='Returned'||post.author!==role))throw Error('This submission cannot be revised.')
+    if(c.id&&(!post||post.stage!=='Returned'||post.author!==role||post.owner!==owner))throw Error('This submission cannot be revised.')
     if(c.kind!=='Notice'&&c.kind!=='Spotlight')throw Error('Choose a content type.')
     if(c.kind==='Spotlight'&&c.consent!==true)throw Error('Confirm publication permission first.')
     const expires=c.expires??''
     if(expires&&(!/^\d{4}-\d{2}-\d{2}$/.test(expires)||!Number.isFinite(Date.parse(expires))||new Date(expires).toISOString().slice(0,10)!==expires))throw Error('Check the expiry date.')
-    const item:Post={id:post?.id??crypto.randomUUID(),author:role,kind:c.kind,title:line(c.title,64),text:line(c.text,c.kind==='Notice'?300:180),stage:'Review',consent:c.consent===true,expires}
+    const item:Post={owner,id:post?.id??crypto.randomUUID(),author:role,kind:c.kind,title:line(c.title,64),text:line(c.text,c.kind==='Notice'?300:180),stage:'Review',consent:c.consent===true,expires}
     if(expired(item,now))throw Error('The expiry date has passed.')
     if(post)Object.assign(post,item)
     else next.posts.unshift(item)

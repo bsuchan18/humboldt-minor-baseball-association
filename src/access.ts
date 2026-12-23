@@ -1,0 +1,22 @@
+import {createRemoteJWKSet,jwtVerify} from 'jose'
+import type {Role} from './publishing.ts'
+
+export type AccessEnv={DB:D1Database;ACCESS_ISSUER?:string;ACCESS_AUD?:string}
+const keys = new Map<string,ReturnType<typeof createRemoteJWKSet>>()
+
+export async function volunteer(req:Request,env:AccessEnv){
+  const issuer=env.ACCESS_ISSUER, audience=env.ACCESS_AUD
+  const assertion=req.headers.get('Cf-Access-Jwt-Assertion')
+  if(!assertion||!issuer||!audience||!/^https:\/\/[a-z0-9-]+\.cloudflareaccess\.com$/.test(issuer)) return null
+  if(!keys.has(issuer)) keys.set(issuer,createRemoteJWKSet(new URL('/cdn-cgi/access/certs',issuer)))
+  try{
+    const {payload}=await jwtVerify(assertion,keys.get(issuer)!,{
+      issuer,audience,algorithms:['RS256'],requiredClaims:['exp','email','sub']
+    })
+    if(typeof payload.email!=='string'||typeof payload.sub!=='string'||!payload.sub)return null
+    const email=payload.email.trim().toLowerCase()
+    const entry=await env.DB.prepare('SELECT role FROM volunteers WHERE email = ? COLLATE NOCASE').bind(email).first<{role:Role}>()
+    if(!entry||!['Coach','Grounds','Editor'].includes(entry.role))return null
+    return {role:entry.role,id:payload.sub}
+  }catch{return null}
+}

@@ -1,0 +1,21 @@
+name = "hmba-clubhouse-dev"
+account_id = "b5f5ea4ecf273695e25722ab879c3725"
+main = "src/worker.ts"
+compatibility_date = "2026-05-01"
+workers_dev = true
+preview_urls = false
+keep_vars = true
+
+[vars]
+ACCESS_ISSUER = "https://cool-rice-af62.cloudflareaccess.com"
+ACCESS_AUD = "452cdf2e32bc3fa30d242628abba432f5c701243e459fa36d20bc4f4e2fc5344"
+
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+run_worker_first = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "hmba-dev"
+database_id = "a4ac1401-1a6a-4f30-a212-227b81845b21"

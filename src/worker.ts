@@ -1,17 +1,24 @@
+import {volunteer,type AccessEnv} from './access.ts'
 import {apply,empty,publicContent,type Board,type Change} from './publishing.ts'
 import {drizzle} from 'drizzle-orm/d1'
 import {desc,eq} from 'drizzle-orm'
 import {seasons,publishing} from './schema.ts'
 
-type Env = {DB:D1Database; MEDIA:R2Bucket; ASSETS:Fetcher; LOCAL_ADMIN?:string}
+type Env = AccessEnv & {MEDIA?:R2Bucket; ASSETS:Fetcher; LOCAL_ADMIN?:string}
 const json=(body:unknown,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'no-store'}})
 export default {
   async fetch(req:Request, env:Env) {
     const url=new URL(req.url), path=url.pathname
+    const local=env.LOCAL_ADMIN==='1' && ['127.0.0.1','localhost'].includes(url.hostname)
+    const user=local?null:await volunteer(req,env)
+    // All requests on the development hostname, including static files, are private.
+    if(!local&&!user)return new Response('HMBA development site. Volunteer access required.',{status:403,headers:{'Cache-Control':'no-store'}})
+    if(path==='/api/me')return json({role:user?.role,local})
     const db=drizzle(env.DB)
     if(path.startsWith('/assets/photos/')){
       const file=path.slice(15)
       if(!['11u-champions.jpg','dodgers-huddle.jpg'].includes(file)) return new Response(null,{status:404})
+      if(!env.MEDIA)return env.ASSETS.fetch(req)
       const obj=await env.MEDIA.get(file)
       return obj ? new Response(obj.body,{headers:{'Content-Type':'image/jpeg','Cache-Control':'public,max-age=3600'}}) : new Response(null,{status:404})
     }
@@ -30,18 +37,15 @@ export default {
       return json({...site,bulletins:[...live.notices,...site.bulletins],spotlights:live.cards,fieldStatus:live.field??site.fieldStatus})
     }
     if(!path.startsWith('/api/')&&!path.startsWith('/admin')) return env.ASSETS.fetch(req)
-    // Never enable the development CMS on an external host.
-    if(env.LOCAL_ADMIN!=='1'|| !['127.0.0.1','localhost'].includes(url.hostname)) return new Response('Local development only',{status:403})
     if(path.startsWith('/admin')) return env.ASSETS.fetch(req)
     if(path!=='/api/board')return json({error:'Unknown resource'},404)
     const current=await load()
     if(!current)return json({error:'Run npm run setup'},503)
     const {season,board}=current
     const year=season.year
-    // Simulated roles are confined to LOCAL_ADMIN. Real identities must come from Access before deployment.
-    const role=req.headers.get('X-Demo-Role')
+    const role=user?.role??req.headers.get('X-Demo-Role')
     if(role!=='Coach'&&role!=='Editor'&&role!=='Grounds')return json({error:'Select a preview role'},403)
-    const view=(b:Board)=>({...b,posts:b.posts.filter(p=>role==='Editor'||p.author===role),year})
+    const view=(b:Board)=>({...b,posts:b.posts.filter(p=>role==='Editor'||(p.author===role&&p.owner===user?.id)),year})
     if(req.method==='GET')return json(view(board))
     if(req.method!=='POST'||req.headers.get('Origin')!==url.origin||req.headers.get('Content-Type')!=='application/json')return json({error:'Request denied'},403)
     const raw=await req.text()
@@ -50,7 +54,7 @@ export default {
     try{
       const command=JSON.parse(raw) as Change & {year:number,revision:number}
       if(command.year!==year||command.revision!==board.revision)return json({error:'Content changed. Reload before saving.'},409)
-      next=apply(board,role,command)
+      next=apply(board,role,command,Date.now(),user?.id)
     }catch(e){return json({error:e instanceof Error?e.message:'Invalid update'},400)}
     const result=await db.insert(publishing).values({year,revision:next.revision,content:next})
       .onConflictDoUpdate({target:publishing.year,set:{revision:next.revision,content:next},setWhere:eq(publishing.revision,board.revision)}).returning({year:publishing.year})
