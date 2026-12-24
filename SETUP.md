@@ -12,8 +12,8 @@ Use a distinct, approved email for each individual. Do not share logins, hand of
 
 | Role | Allowed actions |
 | --- | --- |
-| Coach | Submit announcements and player spotlights for review; view own submissions and revise returned posts. Cannot publish or update field conditions. |
-| Editor | Review, return, publish, edit and archive posts; create live content; update field conditions. |
+| Coach | Submit announcements and player spotlights for review; view own submissions and revise returned posts. Cannot publish or update field conditions, website content or photos. |
+| Editor | Review, return, publish, edit and archive posts; create live content; update field conditions; manage and publish website content and photos. |
 | Grounds | Post or clear the diamond report immediately. Cannot create or publish posts. |
 
 For a real multi-account acceptance test, sign in with your own email in separate browser profiles (or separate devices) using Cloudflare's email PIN. In the [development dashboard](https://hmba-clubhouse-dev.humboldt-minor-baseball.workers.dev/admin/), verify the assigned role in the header. With fictional content only: have the Coach submit a notice; confirm it is absent from the homepage until the Editor approves it; return it for changes; have the Coach correct and resubmit it; have the Editor publish, verify it on the development homepage, then archive it. Have the Grounds volunteer post a clearly labeled sample field report, verify it on the development homepage, and clear it. Confirm that each role cannot perform actions outside its permissions. When removing a test volunteer, remove both their D1 role and their Access authorization without changing other approved accounts.
@@ -29,6 +29,21 @@ For a real multi-account acceptance test, sign in with your own email in separat
 
 Acceptance checklist (development only): save a partly written draft, reload and reopen it as the author, confirm another account cannot see it, finish and submit; return it with an actionable comment, save a revision, resubmit and approve it for a future time. Confirm it is hidden until that time and visible after a homepage refresh, then archive it. Try a spotlight without publication permission, and test that history and feedback are absent from the homepage. Verify the editor review notification, author feedback notification, mobile previews, and sign-out.
 
+
+## Website content and photo administration (Phase 3)
+
+Sign in as Editor, then choose **Website content** or **Photo library** in the workspace navigation. Coach and Grounds accounts continue to see only their existing publishing desk tools. The offline standalone demo remains a publishing-desk demonstration; use the local Worker or private development site for website editing.
+
+- Use Website content to update homepage copy, visibility, photo stories/baseball cards, trophy room, season guide and divisions, TeamLinkt links, ballparks, family guide, sponsor logos and contact information. Photo stories can be featured in the hero or interactive cards. Existing coach spotlight submissions continue through the usual approval workflow with their crest design.
+- Save a draft, open **Preview saved draft**, review the full site in a separate tab and confirm publication when ready. Changes are private until published. Unsaved edits are not in the preview. A previous published version is retained for recovery; restoring it changes the public site immediately. Editors sharing the same draft should coordinate: a stale save is rejected rather than silently overwriting someone else's changes.
+- Upload a JPG, PNG or WebP in Photo library. The browser makes a smaller WebP (at most 1600 pixels on either side and 300 KB), removes original image metadata and keeps the source file on your device. Enter a descriptive name, accessible alt text and confirm HMBA's permission to publish, particularly for youth. Reuse a photo in multiple website stories or sponsor entries. Editing library metadata does not silently alter a published story's custom alt text; edit that story to change its displayed description.
+- Store no private registration information, personal documents or images without publication permission. Uploaded photos stay editor-only until referenced by published site content. Bundled starter images can be selected but cannot be deleted here.
+- To delete an uploaded photo, remove all its references, save and publish the replacement, discard a draft if needed, then clear the previous version if it references the photo. Delete the photo from the library. Clearing the previous version removes that rollback option, so use it deliberately, especially for withdrawn consent. Copies visitors already downloaded cannot be recalled.
+- The library caps uploads at 500 images and 300 KB per image (about 150 MB total photo payload) within the existing D1 database. Monitor total database usage and back up content before launch. No new paid storage service is required for this implementation.
+- Annual guide changes update the displayed guide year and division information, not the board's season partition, registration records or payment system. Verify official Baseball Sask age guidance and links; registration and payment remain TeamLinkt responsibilities.
+
+Development acceptance checklist: upload one approved sample photo, add a photo story, edit a heading and link; save and refresh; confirm the public homepage is unchanged; preview the saved draft; publish and verify both the photo and text on desktop and mobile. Restore the previous version; verify the public content changes; check that referenced photos cannot be deleted, then remove references and delete the sample. Test Coach/Grounds permissions and two editors saving stale revisions. Finally remove all fictional content. Confirm the migration ran without reseeding existing volunteer accounts or notices.
+
 ## HMBA decisions and accounts
 
 - [ ] Identify the person responsible for domain renewal and the person with access to DNS. Record where email and the current TeamLinkt website are hosted. Leave the existing DNS records in place.
@@ -40,7 +55,7 @@ Acceptance checklist (development only): save a partly written draft, reload and
 ## Technical setup before inviting volunteers
 
 - [ ] Choose a staging hostname on an active Cloudflare zone. If HMBA DNS is elsewhere, plan and verify a complete DNS migration separately. Preserve email, existing TeamLinkt service and DNSSEC arrangements. Start with local testing until this is resolved.
-- [ ] Create separate staging and production D1 databases and private R2 buckets. Review R2 checkout and usage billing before enabling it. Use separate environment bindings. The current configuration only contains local placeholders. Apply migrations, load reviewed content and photos and test a backup restore.
+- [ ] Keep the existing private development D1 database separate from production. Create a production D1 database before launch, use separate environment bindings, apply migrations, load reviewed content and photos and test a backup restore. R2 is not required for the Phase 3 photo library.
 - [ ] Replace preview roles with verified Cloudflare Access identities. Protect both /admin and /api and their descendants. Require approved email addresses and verify issuer, audience, signature and expiry in the Worker. Map each approved identity to permissions on the server. Reject missing, revoked or unassigned identities. Remove the local role selector and test with separate accounts. Never enable LOCAL_ADMIN in staging or production.
 - [ ] Add per-user audit history, ownership checks and account removal. Test permissions, rejection, expiry, consent withdrawal and rollback before launch. Review website content for the new season. The local seed is still the 2026 guide.
 - [ ] Stage a complete registration handoff, verify old URLs and email, obtain board sign-off and retain a rollback plan before making changes to the public domain.

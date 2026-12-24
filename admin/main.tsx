@@ -2,12 +2,13 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { apply, empty, expired, postStage as status, scheduleTime, skMinute, viewBoard, type Board, type Change, type Post, type Role } from '../src/publishing'
 import { Icon, Park } from './Art'
+import { WebsiteAdmin, MediaAdmin } from './WebsiteAdmin'
 import './style.css'
 
 const demo = import.meta.env.MODE === 'demo'
 let memory = empty()
 type Item = Post & { mine?: boolean }
-type View = Omit<Board, 'posts'> & { posts: Item[]; year: number }
+type View = Omit<Board, 'posts'> & { posts: Item[]; year: number; guideYear?: number }
 type Screen = 'write' | 'preview' | 'report' | 'read' | 'archive' | 'feedback' | 'discard'
 const kinds = { Notice: 'Announcement', Spotlight: 'Player spotlight' }
 const stages = {
@@ -487,7 +488,7 @@ function Dashboard({ role, local }: { role: Role; local: boolean }) {
               : local
                 ? 'Local preview'
                 : 'Development site'}{' '}
-            · {board.year} season · Use sample data only
+            · {board.guideYear ?? board.year} season · Use sample data only
           </footer>
         </>
       )}
@@ -776,6 +777,14 @@ function Preview({ post }: { post: Change | Post }) {
 }
 function App({ initial, local }: { initial: Role; local: boolean }) {
   const [role, setRole] = useState(initial)
+  const [workspace, setWorkspace] = useState<'posts'|'website'|'media'>('posts')
+  const [workspaceDirty, setWorkspaceDirty] = useState(false)
+  const navigate = (value: 'posts'|'website'|'media') => {
+    if (value === workspace) return
+    if (workspaceDirty && !confirm('Leave this workspace and discard unsaved changes?')) return
+    setWorkspaceDirty(false)
+    setWorkspace(value)
+  }
   return (
     <>
       <header>
@@ -794,7 +803,10 @@ function App({ initial, local }: { initial: Role; local: boolean }) {
               <select
                 aria-label="Preview role"
                 value={role}
-                onChange={(e) => setRole(e.target.value as Role)}
+                onChange={(e) => {
+                  if(workspaceDirty&&!confirm('Switch roles and discard unsaved changes?'))return
+                  setWorkspace('posts');setWorkspaceDirty(false);setRole(e.target.value as Role)
+                }}
               >
                 {['Editor', 'Coach', 'Grounds'].map((r) => (
                   <option key={r}>{r}</option>
@@ -809,7 +821,12 @@ function App({ initial, local }: { initial: Role; local: boolean }) {
           )}
         </div>
       </header>
-      <Dashboard key={role} role={role} local={local} />
+      {role==='Editor'&&!demo&&<nav className="workspace-nav" aria-label="Volunteer workspaces">
+        <button aria-current={workspace==='posts'?'page':undefined} onClick={()=>navigate('posts')}>Publishing desk</button>
+        <button aria-current={workspace==='website'?'page':undefined} onClick={()=>navigate('website')}>Website content</button>
+        <button aria-current={workspace==='media'?'page':undefined} onClick={()=>navigate('media')}>Photo library</button>
+      </nav>}
+      {role==='Editor'&&workspace==='website'&&!demo?<WebsiteAdmin onDirty={setWorkspaceDirty}/>:role==='Editor'&&workspace==='media'&&!demo?<MediaAdmin onDirty={setWorkspaceDirty}/>:<Dashboard key={role} role={role} local={local} />}
     </>
   )
 }

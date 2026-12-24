@@ -1,4 +1,5 @@
-import { integer, sqliteTable, text, primaryKey } from 'drizzle-orm/sqlite-core'
+import { integer, sqliteTable, text, primaryKey, blob, check } from 'drizzle-orm/sqlite-core'
+import { sql } from 'drizzle-orm'
 
 export const seasons = sqliteTable('seasons', {
   year: integer('year').primaryKey(),
@@ -24,3 +25,23 @@ export const publishing = sqliteTable('publishing', {
   revision: integer('revision').notNull(),
   content: text('content', {mode:'json'}).notNull()
 })
+
+export const websiteContent = sqliteTable('website_content', {
+  year: integer('year').primaryKey(),
+  revision: integer('revision').notNull(),
+  published: text('published').notNull(),
+  draft: text('draft'),
+  previous: text('previous'),
+  updatedAt: text('updated_at').notNull(),
+})
+
+export const websiteMedia = sqliteTable('website_media', {
+  id: text('id').primaryKey(),
+  name: text('name').notNull(),
+  alt: text('alt').notNull(),
+  bytes: integer('bytes').notNull(),
+  width: integer('width').notNull(),
+  height: integer('height').notNull(),
+  createdAt: text('created_at').notNull(),
+  body: blob('body', {mode:'buffer'}).notNull(),
+}, t=>[check('website_media_size',sql`${t.bytes} > 0 AND ${t.bytes} <= 300000`)])
