@@ -22,6 +22,13 @@
       "when": 1798090085516,
       "tag": "0002_website_content",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1798127330832,
+      "tag": "0003_media_tags",
+      "breakpoints": true
     }
   ]
 }

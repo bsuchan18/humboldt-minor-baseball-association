@@ -45,3 +45,10 @@ export const websiteMedia = sqliteTable('website_media', {
   createdAt: text('created_at').notNull(),
   body: blob('body', {mode:'buffer'}).notNull(),
 }, t=>[check('website_media_size',sql`${t.bytes} > 0 AND ${t.bytes} <= 300000`)])
+
+export const websiteMediaTags = sqliteTable('website_media_tags', {
+  mediaId: text('media_id').primaryKey().references(()=>websiteMedia.id,{onDelete:'cascade'}),
+  category: text('category').notNull().default(''),
+  division: text('division').notNull().default(''),
+  season: integer('season'),
+},t=>[check('website_media_tag_season',sql`${t.season} IS NULL OR (${t.season} BETWEEN 1900 AND 2100)`)])

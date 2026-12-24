@@ -1,3 +1,4 @@
+import type {PhotoTags} from './media.ts'
 // The shared content model drives both server-side validation and the editor forms.
 // Keep layout and markup in the site, and editable language and records in this model.
 export type ContentRecord = Record<string, unknown>
@@ -119,5 +120,5 @@ export function validateSite(raw:unknown, previous:SiteDocument):SiteDocument {
  return next
 }
 export function photoIds(site:SiteDocument):string[]{return [...new Set([...((site.stories??[]) as ContentRecord[]).map(x=>x.image),...((site.sponsors??[]) as ContentRecord[]).map(x=>x.logo)].flatMap(x=>typeof x==='string'&&uploadPath.test(x)?[uploadPath.exec(x)![1]]:[]))]}
-export type MediaItem={id:string;name:string;alt:string;bytes:number;width:number;height:number;createdAt:string;path:string}
+export type MediaItem={id:string;name:string;alt:string;bytes:number;width:number;height:number;createdAt:string;path:string;tags:PhotoTags}
 export type WebsiteState={revision:number;published:SiteDocument;draft:SiteDocument|null;hasPrevious:boolean;updatedAt:string|null;guideYear:number}
