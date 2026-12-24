@@ -1,5 +1,7 @@
 import {maxPhotoBytes,maxPhotos,photoIds,uploadPath,validateSite,withDefaults,type MediaItem,type SiteDocument,type WebsiteState} from './content.ts'
 import type {Role} from './publishing.ts'
+import {stripWebpMetadata,webpDimensions} from './webp.ts'
+export {webpDimensions} from './webp.ts'
 
 type Row={year:number;revision:number;published:string;draft:string|null;previous:string|null;updated_at:string}
 const json=(body:unknown,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'no-store'}})
@@ -46,33 +48,6 @@ export async function websiteApi(req:Request,db:D1Database,year:number,base:unkn
   return json(view(await loadWebsite(db,year,base)))
  }catch(error){return json({error:error instanceof Error?error.message:'Unable to update website.'},400)}
 }
-const four=(b:Uint8Array,o:number)=>String.fromCharCode(...b.slice(o,o+4))
-const le24=(b:Uint8Array,o:number)=>b[o]+b[o+1]*256+b[o+2]*65536
-export function webpDimensions(b:Uint8Array){
- if(b.length<30||b.length>maxPhotoBytes||four(b,0)!=='RIFF'||four(b,8)!=='WEBP')throw Error('Choose a supported WebP image under 300 KB.')
- const dv=new DataView(b.buffer,b.byteOffset,b.byteLength)
- if(dv.getUint32(4,true)+8!==b.length)throw Error('Invalid WebP image.')
- let width=0,height=0,frame=false,extended=false,offset=12
- while(offset+8<=b.length){
-  const tag=four(b,offset),length=dv.getUint32(offset+4,true),start=offset+8,end=start+length
-  if(end>b.length||end+(length%2)>b.length)throw Error('Invalid WebP image length.')
-  if(tag==='VP8X'){
-   if(extended||frame||length!==10||(b[start]&~0x10)!==0)throw Error('Animated or metadata-containing images are not accepted.')
-   extended=true;width=le24(b,start+4)+1;height=le24(b,start+7)+1
-  }else if(tag==='VP8 '){
-   if(frame||length<10||(b[start]&1)!==0||b[start+3]!==0x9d||b[start+4]!==1||b[start+5]!==0x2a)throw Error('Invalid WebP frame.')
-   const w=dv.getUint16(start+6,true)&0x3fff,h=dv.getUint16(start+8,true)&0x3fff
-   if(extended&&(w!==width||h!==height))throw Error('Invalid WebP dimensions.');width=w;height=h;frame=true
-  }else if(tag==='VP8L'){
-   if(frame||length<5||b[start]!==0x2f)throw Error('Invalid WebP frame.')
-   const packed=dv.getUint32(start+1,true),w=(packed&0x3fff)+1,h=((packed>>>14)&0x3fff)+1
-   if(extended&&(w!==width||h!==height))throw Error('Invalid WebP dimensions.');width=w;height=h;frame=true
-  }else if(tag!=='ALPH'||!extended||frame)throw Error('Image contains unsupported metadata or frames.')
-  offset=end+(length%2)
- }
- if(offset!==b.length||!frame||width<1||height<1||width>1600||height>1600)throw Error('Image must be a single frame no larger than 1600 pixels per side.')
- return {width,height}
-}
 type MediaRow={id:string;name:string;alt:string;bytes:number;width:number;height:number;created_at:string}
 const mediaItem=(r:MediaRow):MediaItem=>({id:r.id,name:r.name,alt:r.alt,bytes:r.bytes,width:r.width,height:r.height,createdAt:r.created_at,path:`assets/uploads/${r.id}.webp`})
 async function library(db:D1Database){const rows=await db.prepare('SELECT id,name,alt,bytes,width,height,created_at FROM website_media ORDER BY created_at DESC,id').all<MediaRow>();return {items:rows.results.map(mediaItem),limit:maxPhotos,maxBytes:maxPhotoBytes,usedBytes:rows.results.reduce((sum,r)=>sum+r.bytes,0)}}
@@ -87,8 +62,8 @@ export async function mediaApi(req:Request,db:D1Database,role:Role|string|null){
    if(typeof name!=='string'||!name.trim()||name.length>120||typeof alt!=='string'||!alt.trim()||alt.length>180)throw Error('Enter a photo name and an accessible description.')
    if(permission!==true)throw Error('Confirm that HMBA has permission to use this image on the website.')
    if(typeof image!=='string'||image.length>400_000||!/^([A-Za-z0-9+/]{4})*([A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(image))throw Error('Invalid photo data.')
-   const raw=atob(image),data=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)data[i]=raw.charCodeAt(i)
-   const {width,height}=webpDimensions(data)
+   const raw=atob(image),incoming=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)incoming[i]=raw.charCodeAt(i)
+   const data=stripWebpMetadata(incoming),{width,height}=webpDimensions(data)
    const id=crypto.randomUUID(),createdAt=new Date().toISOString()
    const saved=await db.prepare(`INSERT INTO website_media(id,name,alt,bytes,width,height,created_at,body) SELECT ?,?,?,?,?,?,?,? WHERE (SELECT count(*) FROM website_media) < ? RETURNING id`).bind(id,name.trim(),alt.trim(),data.byteLength,width,height,createdAt,data.buffer,maxPhotos).first()
    if(!saved)return json({error:'Photo library is full. Remove unused photos before uploading more.'},409)

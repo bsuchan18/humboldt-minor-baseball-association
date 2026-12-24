@@ -6,8 +6,16 @@ import {readFileSync} from 'node:fs'
 import seed from '../seed/site-data.json' with {type:'json'}
 import {withDefaults,validateSite,maxPhotos} from '../src/content.ts'
 import {webpDimensions} from '../src/website.ts'
+import {stripWebpMetadata} from '../src/webp.ts'
 const fixture='UklGRkYAAABXRUJQVlA4IDoAAABQAwCdASpAACAAPmEwlUekIyIhJAgAgAwJZwB2AABGlCiZYAD+9Ykf//jePAryXZX//0KNlE0mAAAA'
 const fixtureBytes=Uint8Array.from(Buffer.from(fixture,'base64'))
+const chunk=(tag,bytes)=>{const header=Buffer.alloc(8);header.write(tag,'ascii');header.writeUInt32LE(bytes.length,4);return Buffer.concat([header,Buffer.from(bytes),Buffer.alloc(bytes.length%2)])}
+const riff=(...chunks)=>{const result=Buffer.concat([Buffer.from('RIFF\0\0\0\0WEBP'),...chunks]);result.writeUInt32LE(result.length-8,4);return Uint8Array.from(result)}
+const extended=(flags)=>chunk('VP8X',[flags,0,0,0,63,0,0,31,0,0])
+const frame=fixtureBytes.subarray(12)
+// Canvas encoders can emit an extended WebP with a color profile and/or generated EXIF.
+const withMetadata=riff(extended(0x2c),chunk('ICCP',Buffer.from('sample color profile')),frame,chunk('EXIF',Buffer.from('synthetic metadata')),chunk('XMP ',Buffer.from('synthetic XMP')))
+const cleanExtended=riff(extended(0),frame)
 const initial=withDefaults(seed)
 test('website content defaults retain the existing guide, links, stories and historic finals',()=>{
  const next=validateSite(initial,initial)
@@ -29,6 +37,24 @@ test('WebP metadata/frame checks reject arbitrary files and malformed images',()
  const broken=fixtureBytes.slice();broken[12]=0;assert.throws(()=>webpDimensions(broken))
  const metadata=Uint8Array.from([...fixtureBytes,69,88,73,70,2,0,0,0,0,0]);new DataView(metadata.buffer).setUint32(4,metadata.length-8,true);assert.throws(()=>webpDimensions(metadata))
 })
+test('normalization strips encoder metadata and retains the original still frame',()=>{
+ assert.throws(()=>webpDimensions(withMetadata),/metadata/)
+ assert.deepEqual(stripWebpMetadata(fixtureBytes),fixtureBytes)
+ assert.deepEqual(stripWebpMetadata(withMetadata),cleanExtended)
+ assert.deepEqual(webpDimensions(stripWebpMetadata(withMetadata)),{width:64,height:32})
+ assert.deepEqual(stripWebpMetadata(cleanExtended),cleanExtended)
+ // Genuine lossy WebP with an ALPH chunk (transparent sample), now wrapped with metadata.
+ const alphaFixture=Uint8Array.from(Buffer.from('UklGRloAAABXRUJQVlA4WAoAAAAQAAAACwAABwAAQUxQSAoAAAABB1DAiAhERP8DVlA4ICoAAACQAQCdASoMAAgAAUAmJaACdLoAA5gA/uC5f/OJfyR+gXdn/3GtufrEAAA=','base64'))
+ const alphaHeader=alphaFixture.slice(12,30);alphaHeader[8]|=0x20
+ const profiledAlpha=riff(alphaHeader,chunk('ICCP',Buffer.from('synthetic profile')),alphaFixture.subarray(30))
+ assert.deepEqual(stripWebpMetadata(profiledAlpha),alphaFixture)
+ assert.deepEqual(webpDimensions(alphaFixture),{width:12,height:8})
+ assert.throws(()=>stripWebpMetadata(riff(extended(0x02),frame)),/Animated/)
+ assert.throws(()=>stripWebpMetadata(riff(extended(0),chunk('ANIM',[0,0,0,0,0,0]),frame)),/Animated/)
+ assert.throws(()=>stripWebpMetadata(riff(extended(0x80),frame)),/unsupported/)
+ assert.throws(()=>stripWebpMetadata(riff(extended(0),frame,chunk('EVIL',[1,2,3]))),/unsupported/)
+ assert.throws(()=>stripWebpMetadata(withMetadata.slice(0,-1)),/Invalid/)
+})
 test('isolated D1: Editor photo upload, draft preview, publish, restore and removal preserve permissions and live content',async()=>{
  const bundle=await build({entryPoints:['src/worker.ts'],bundle:true,write:false,format:'esm',platform:'browser'})
  const mf=new Miniflare({d1Persist:'.wrangler/tests/'+crypto.randomUUID(),modules:true,script:bundle.outputFiles[0].text,compatibilityDate:'2026-05-01',bindings:{LOCAL_ADMIN:'1'},d1Databases:['DB'],serviceBindings:{ASSETS:()=>new Response(readFileSync('public/index.html','utf8'),{headers:{'Content-Type':'text/html; charset=utf-8'}})},cf:false})
@@ -48,7 +74,7 @@ test('isolated D1: Editor photo upload, draft preview, publish, restore and remo
   }
   const before=await live();assert.equal(before.copy.tagline,initial.copy.tagline)
   const get=await (await request('/api/website','Editor')).json();assert.equal(get.revision,0);assert.equal(get.draft,null)
-  const upload={action:'upload',name:'Test photo',alt:'A fictional blue sample rectangle',permission:true,image:fixture}
+  const upload={action:'upload',name:'Test photo',alt:'A fictional blue sample rectangle',permission:true,image:Buffer.from(withMetadata).toString('base64')}
   assert.equal((await media({...upload,permission:false})).status,400)
   assert.equal((await media({...upload,alt:''})).status,400)
   assert.equal((await media({...upload,image:'AAAA'})).status,400)
@@ -56,7 +82,7 @@ test('isolated D1: Editor photo upload, draft preview, publish, restore and remo
   assert.equal((await media(upload,'Coach')).status,403)
   const uploadedResponse=await media(upload);assert.equal(uploadedResponse.status,201,await uploadedResponse.clone().text());const uploaded=await uploadedResponse.json();const item=uploaded.uploaded
   assert.equal(uploaded.items.length,1);assert.equal((await media({action:'update',id:item.id,name:'New sample name',alt:item.alt})).status,200);assert.equal((await (await request('/api/media','Editor')).json()).items[0].name,'New sample name');assert.equal(uploaded.limit,maxPhotos);assert.equal(item.width,64);assert.equal(item.height,32)
-  assert.equal((await request('/'+item.path,'Coach')).status,404);const privatePhoto=await request('/'+item.path,'Editor');assert.equal(privatePhoto.status,200);assert.deepEqual(new Uint8Array(await privatePhoto.arrayBuffer()),fixtureBytes)
+  assert.equal((await request('/'+item.path,'Coach')).status,404);const privatePhoto=await request('/'+item.path,'Editor');assert.equal(privatePhoto.status,200);assert.deepEqual(new Uint8Array(await privatePhoto.arrayBuffer()),cleanExtended);assert.equal(item.bytes,cleanExtended.length)
   const edited=structuredClone(get.published);edited.copy.tagline='A new sample tagline';edited.faqs[0].answer='Sample FAQ.';edited.stories[0].image=item.path;edited.stories[0].alt=item.alt;edited.sponsors.push({name:'Sample sponsor',url:'',logo:item.path});edited.visibility.sponsors=true;edited.parks[0].name='Sample park';edited.bulletins[0].title='Sample notice';edited.headwear.model='Sample cap';edited.championships[0].title='Sample trophy';edited.desk.schedule.description='Sample schedules'
   const missing=structuredClone(edited);missing.stories[0].image='assets/uploads/00000000-0000-0000-0000-000000000000.webp';assert.equal((await post({action:'save',revision:0,content:missing})).status,409)
   const savedResponse=await post({action:'save',revision:0,content:edited});assert.equal(savedResponse.status,200,await savedResponse.clone().text());const saved=await savedResponse.json();assert.equal(saved.revision,1);assert.equal(saved.draft.copy.tagline,edited.copy.tagline);assert.equal((await live()).copy.tagline,before.copy.tagline);assert.equal((await preview()).copy.tagline,edited.copy.tagline);assert.ok((await (await request('/?preview=1','Editor')).text()).includes('DRAFT PREVIEW'));assert.ok((await (await request('/?preview=1','Editor')).text()).includes(edited.copy.tagline));assert.ok(!(await (await request('/')).text()).includes(edited.copy.tagline))
