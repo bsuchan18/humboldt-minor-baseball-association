@@ -41,5 +41,16 @@ test('Cloudflare D1, R2 and the registrar Worker',async()=>{
   assert.equal((await send('Coach',field)).status,400)
   assert.equal((await send('Grounds',field)).status,200)
   assert.equal((await live()).fieldStatus.state,'CLOSED')
+  const announcement={action:'saveLive',kind:'Notice',title:'Pickup',text:'Monday',revision:4}
+  assert.equal((await send('Coach',announcement)).status,400)
+  const saved=await (await send('Editor',announcement)).json()
+  assert.equal(saved.posts[0].mine,true)
+  assert.equal((await live()).bulletins[0].text,'Monday')
+  const edit={...announcement,id:saved.posts[0].id,text:'Tuesday',revision:saved.revision}
+  assert.equal((await send('Editor',edit)).status,200)
+  assert.equal((await send('Editor',edit)).status,409)
+  const published=(await live()).bulletins.filter(p=>p.title==='Pickup')
+  assert.equal(published.length,1)
+  assert.equal(published[0].text,'Tuesday')
  }finally{await mf.dispose()}
 })

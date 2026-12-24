@@ -45,7 +45,7 @@ export default {
     const year=season.year
     const role=user?.role??req.headers.get('X-Demo-Role')
     if(role!=='Coach'&&role!=='Editor'&&role!=='Grounds')return json({error:'Select a preview role'},403)
-    const view=(b:Board)=>({...b,posts:b.posts.filter(p=>role==='Editor'||(p.author===role&&p.owner===user?.id)),year})
+    const view=(b:Board)=>({...b,posts:b.posts.filter(p=>role==='Editor'||(p.author===role&&p.owner===user?.id)).map(({owner,...p})=>({...p,mine:owner===user?.id&&p.author===role})),year})
     if(req.method==='GET')return json(view(board))
     if(req.method!=='POST'||req.headers.get('Origin')!==url.origin||req.headers.get('Content-Type')!=='application/json')return json({error:'Request denied'},403)
     const raw=await req.text()

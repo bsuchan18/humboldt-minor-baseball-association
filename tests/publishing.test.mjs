@@ -18,3 +18,28 @@ test('ground reports expire after one day',()=>{
  assert.equal(publicContent(board,1).field.state,'CAUTION')
  assert.equal(publicContent(board,86400000).field,undefined)
 })
+test('editors can publish and correct a notice without losing its identity',()=>{
+ const post={action:'saveLive',kind:'Notice',title:'Pickup',text:'Monday'}
+ for(const role of ['Coach','Grounds'])assert.throws(()=>apply(empty(),role,post))
+ const board=apply(empty(),'Editor',post,100,'editor1')
+ const id=board.posts[0].id
+ const edited=apply(board,'Editor',{...post,id,text:'Tuesday'},200,'editor2')
+ assert.equal(edited.posts.length,1)
+ assert.equal(edited.posts[0].owner,'editor1')
+ assert.equal(edited.posts[0].id,id)
+ assert.equal(edited.posts[0].updatedAt,new Date(200).toISOString())
+ assert.equal(publicContent(edited).notices[0].text,'Tuesday')
+ assert.throws(()=>apply(edited,'Coach',{...post,id}))
+ const archived=apply(edited,'Editor',{action:'archive',id})
+ assert.throws(()=>apply(archived,'Editor',{...post,id}))
+})
+test('direct publishing requires consent and cannot overwrite a review',()=>{
+ const post={action:'saveLive',kind:'Spotlight',title:'Test',text:'Example'}
+ assert.throws(()=>apply(empty(),'Editor',post))
+ const board=apply(empty(),'Coach',{...post,action:'submit',consent:true})
+ const id=board.posts[0].id
+ assert.throws(()=>apply(board,'Editor',{...post,id,consent:true}))
+ const published=apply(board,'Editor',{action:'publish',id})
+ assert.throws(()=>apply(published,'Editor',{...post,id}))
+ assert.equal(publicContent(published).cards.length,1)
+})
