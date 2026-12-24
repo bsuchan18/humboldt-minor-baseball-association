@@ -1,5 +1,6 @@
 import {useEffect, useRef, useState} from 'react'
 import {builtinPhotos,getPath,linkLabels,maxPhotoBytes,maxPhotos,pages,photoIds,setPath,type ContentRecord,type Field,type Group,type MediaItem,type SiteDocument,type WebsiteState} from '../src/content'
+import {stripWebpMetadata} from '../src/webp'
 
 type Library={items:MediaItem[];limit:number;maxBytes:number;usedBytes:number;uploaded?:MediaItem}
 const builtins=builtinPhotos.map((path,i)=>({path,name:['Dodgers team huddle','2024 11U champions','HMBA crest'][i],alt:['Humboldt Dodgers team huddle','Humboldt Dodgers championship team','HMBA crest'][i]}))
@@ -70,7 +71,7 @@ export function WebsiteAdmin({onDirty}:{onDirty:(value:boolean)=>void}){
 async function optimize(file:File):Promise<Blob>{
  if(file.size>25_000_000)throw Error('Choose an image under 25 MB.');if(!/^image\//.test(file.type)||/svg|gif/i.test(file.type))throw Error('Choose a JPG, PNG or WebP photo.')
  const source=await createImageBitmap(file);try{let scale=Math.min(1,1600/Math.max(source.width,source.height));const canvas=document.createElement('canvas');const ctx=canvas.getContext('2d');if(!ctx)throw Error('Your browser cannot resize this photo.')
- for(let attempt=0;attempt<5;attempt++){canvas.width=Math.max(1,Math.round(source.width*scale));canvas.height=Math.max(1,Math.round(source.height*scale));ctx.drawImage(source,0,0,canvas.width,canvas.height);for(const quality of [.85,.72,.58]){const blob=await new Promise<Blob|null>(resolve=>canvas.toBlob(resolve,'image/webp',quality));if(blob?.type==='image/webp'&&blob.size<=maxPhotoBytes)return blob}scale*=.75}
+ for(let attempt=0;attempt<5;attempt++){canvas.width=Math.max(1,Math.round(source.width*scale));canvas.height=Math.max(1,Math.round(source.height*scale));ctx.drawImage(source,0,0,canvas.width,canvas.height);for(const quality of [.85,.72,.58]){const blob=await new Promise<Blob|null>(resolve=>canvas.toBlob(resolve,'image/webp',quality));if(blob?.type==='image/webp'&&blob.size<=maxPhotoBytes){const clean=stripWebpMetadata(new Uint8Array(await blob.arrayBuffer()));return new Blob([clean],{type:'image/webp'})}}scale*=.75}
  throw Error('Could not optimize the photo. Choose a smaller image.')}finally{source.close()}
 }
 async function base64(blob:Blob){const bytes=new Uint8Array(await blob.arrayBuffer());let raw='';for(let i=0;i<bytes.length;i+=8192)raw+=String.fromCharCode(...bytes.subarray(i,i+8192));return btoa(raw)}
