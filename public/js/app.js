@@ -126,7 +126,8 @@ if (typeof document !== 'undefined' && document.getElementById('division-form'))
 
   async function loadConfig() {
     try {
-      const res = await fetch('content/site-data.json', { cache: 'no-store' });
+      const preview = new URLSearchParams(location.search).get('preview') === '1';
+      const res = await fetch('content/site-data.json' + (preview ? '?preview=1' : ''), { cache: 'no-store', headers: preview ? {'X-Demo-Role':'Editor'} : {} });
       if (res.ok) return await res.json();
     } catch {
       // The public site requires the local Worker.
@@ -136,7 +137,7 @@ if (typeof document !== 'undefined' && document.getElementById('division-form'))
   }
 
   function initGameDay(config) {
-    const photos = (config.stories || []).filter(s => safeAssetPath(s.image));
+    const photos = (config.stories || []).filter(s => s.hero !== false && safeAssetPath(s.image));
     if (!photos.length || config.visibility?.stories === false) {
       $('photo-wall').hidden = true;
       document.querySelector('.photo-controls').hidden = true;
@@ -147,7 +148,7 @@ if (typeof document !== 'undefined' && document.getElementById('division-form'))
         const story = photos[index];
         const img = new Image();
         img.alt = story.alt || '';
-        img.src = safeAssetPath(story.image);
+        img.src = photoSrc(story.image);
         $('photo-wall').replaceChildren(img);
         $('photo-caption').textContent = String(index + 1).padStart(2, '0') + '  /  ' + story.eyebrow;
       }
@@ -173,12 +174,12 @@ if (typeof document !== 'undefined' && document.getElementById('division-form'))
       setPark();
     } else $('game-parks').hidden = true;
 
-    const items = ['Glove', 'Batting helmet', 'Uniform & cap', 'Cleats or runners', 'Supporter / cup', 'Water bottle'];
-    $('gear').innerHTML = items.map(name => `<label><input type="checkbox"> ${name}</label>`).join('');
+    const items = (config.packingList || []).map(item => item.name);
+    $('gear').innerHTML = items.map(name => `<label><input type="checkbox"> ${esc(name)}</label>`).join('');
     const boxes = [...$('gear').querySelectorAll('input')];
     function countGear() {
       const total = boxes.filter(box => box.checked).length;
-      const progress = total / boxes.length;
+      const progress = boxes.length ? total / boxes.length : 0;
       const route = modal.querySelector('.base-run');
       route.style.strokeDashoffset = 1 - progress;
       $('runner').style.offsetDistance = progress * 100 + '%';
@@ -203,8 +204,29 @@ if (typeof document !== 'undefined' && document.getElementById('division-form'))
     countGear();
   }
 
+  const isPreview = new URLSearchParams(location.search).get('preview') === '1';
+  const photoSrc = value => {
+    const path=safeAssetPath(value);
+    return path && isPreview && path.startsWith('assets/uploads/') ? path+'?preview=1' : path;
+  };
   function initPublicSite(config) {
     if (!config) return;
+    if (isPreview && !document.querySelector('.draft-preview-banner')) {
+      const banner=document.createElement('div');banner.className='draft-preview-banner';banner.textContent='DRAFT PREVIEW — saved website changes are not live.';
+      document.body.prepend(banner);
+    }
+    const copy=config.copy||{};
+    document.querySelectorAll('[data-copy]').forEach(el=>{const value=copy[el.dataset.copy]; if(typeof value==='string')el.textContent=value;});
+    if(copy.seoTitle)document.title=copy.seoTitle;
+    if(copy.seoDescription)document.querySelector('meta[name="description"]')?.setAttribute('content',copy.seoDescription);
+    const phone=$('public-phone');
+    if(phone && typeof copy.phone==='string'){phone.hidden=!copy.phone;phone.textContent=copy.phone;phone.href='tel:'+copy.phone.replace(/[^0-9+]/g,'');}
+    const guide=$('parent-guide');
+    if(guide&&Array.isArray(config.faqs)){
+      guide.querySelectorAll('details').forEach(el=>el.remove());
+      guide.insertAdjacentHTML('beforeend',config.faqs.map(f=>`<details><summary>${esc(f.question)}<span>+</span></summary><p>${esc(f.answer)} ${f.link?external(config.links[f.link],esc(f.action)+' ↗'):''}</p></details>`).join(''));
+    }
+
 
     // Apply section availability toggles
     if (config.visibility && typeof config.visibility === 'object') {
@@ -285,25 +307,24 @@ if (typeof document !== 'undefined' && document.getElementById('division-form'))
         }, { threshold: 0.5 });
         observer.observe($('scoreboard'));
       }
-    } else $('our-stories').hidden = true;
+    } else { $('our-stories').hidden = true; document.querySelectorAll('a[href="#our-stories"]').forEach(a=>a.href='#cards'); }
 
-    const cards = (config.stories || []).map((s, i) => ({
+    const cards = (config.stories || []).filter(s=>s.card!==false).map((s, i) => ({
       label:s.eyebrow, title:s.title, text:s.summary, image:s.image, alt:s.alt,
       link:s.actionUrlKey ? config.links[s.actionUrlKey] : s.actionUrl,
       action:s.actionLabel, credit:s.creditLabel, source:s.creditUrl
     }));
     cards.unshift(...(config.spotlights || []));
-    const classic = finals.find(g => g.featureCard);
-    if (classic) cards.push({label:'THE ARCHIVE / ' + classic.year, title:classic.division + ' champions',
+    for (const classic of finals.filter(g => g.featureCard)) cards.push({label:'THE ARCHIVE / ' + classic.year, title:classic.division + ' champions',
       text:classic.story, image:'assets/HMBA_Logo_white.png', alt:'Humboldt Minor Baseball crest',
       action:'See the final score',link:classic.source, crest:true});
     $('story-cards').innerHTML = cards.map((card,i) => {
-      const img = safeAssetPath(card.image);
+      const img = photoSrc(card.image) || 'assets/HMBA_Logo_white.png';
       return `<article>
         <button type="button" class="trading" aria-pressed="false" aria-label="Flip card ${i+1}: ${esc(card.title)}">
           <span class="face front">
             <span class="series">HUMBOLDT DODGERS <b>№ ${String(i+1).padStart(2,'0')}</b></span>
-            <span class="portrait ${card.crest ? 'seal' : ''}">${img ? `<img loading="lazy" src="${esc(img)}" alt="${esc(card.alt)}">` : ''}</span>
+            <span class="portrait ${card.crest || !card.image || card.image==='assets/HMBA_Logo_white.png' ? 'seal' : ''}">${img ? `<img loading="lazy" src="${esc(img)}" alt="${esc(card.alt || 'HMBA crest')}">` : ''}</span>
             <span class="card-name"><small>${esc(card.label)}</small><strong>${esc(card.title)}</strong></span>
             <span class="flip-label">↻ &nbsp; FLIP CARD</span>
           </span>
@@ -433,7 +454,7 @@ if (typeof document !== 'undefined' && document.getElementById('division-form'))
     };
 
     function renderDesk(tab) {
-      const view = views[tab];
+      const view = { ...views[tab], ...(config.desk || {})[tab] };
       if (!view) return;
       document.querySelectorAll('[data-tab]').forEach(button => {
         const active = button.dataset.tab === tab;
@@ -489,7 +510,7 @@ if (typeof document !== 'undefined' && document.getElementById('division-form'))
     if (hwWrap && config.headwear) {
       const hw = config.headwear;
       const specsMarkup = (hw.specs || []).map(sp => `<div><dt>${esc(sp.label)}</dt><dd>${esc(sp.value)}</dd></div>`).join('');
-      hwWrap.innerHTML = `<p class="eyebrow">${esc(hw.eyebrow)}</p><h4>${esc(hw.model)}</h4><p>${esc(hw.summary)}</p><dl class="headwear-specs">${specsMarkup}</dl>${external(hw.url, 'View Richardson PTS20 Pulse R-Flex specs ↗', 'text-link')}`;
+      hwWrap.innerHTML = `<p class="eyebrow">${esc(hw.eyebrow)}</p><h4>${esc(hw.model)}</h4><p>${esc(hw.summary)}</p><dl class="headwear-specs">${specsMarkup}</dl>${external(hw.url, 'View team cap specifications ↗', 'text-link')}`;
     }
 
     if (Array.isArray(config.sponsors) && config.sponsors.length) {
@@ -497,12 +518,9 @@ if (typeof document !== 'undefined' && document.getElementById('division-form'))
       list.className = 'sponsor-list';
       config.sponsors.forEach(sponsor => {
         const url = safeHttps(sponsor.url);
-        if (!url) return;
-        const a = document.createElement('a');
-        a.href = url;
-        a.target = '_blank';
-        a.rel = 'noopener noreferrer';
-        const logoPath = safeAssetPath(sponsor.logo);
+        const a = document.createElement(url ? 'a' : 'span');
+        if(url){a.href=url;a.target='_blank';a.rel='noopener noreferrer';}
+        const logoPath = photoSrc(sponsor.logo);
         if (logoPath) {
           const img = document.createElement('img');
           img.src = logoPath;

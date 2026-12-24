@@ -3,6 +3,7 @@ import {apply,empty,publicContent,viewBoard,type Board,type Change} from './publ
 import {drizzle} from 'drizzle-orm/d1'
 import {desc,eq} from 'drizzle-orm'
 import {seasons,publishing} from './schema.ts'
+import {loadWebsite,websiteApi,mediaApi,servePhoto,renderSiteHtml} from './website.ts'
 
 type Env = AccessEnv & {MEDIA?:R2Bucket; ASSETS:Fetcher; LOCAL_ADMIN?:string}
 const json=(body:unknown,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'no-store'}})
@@ -15,6 +16,7 @@ export default {
     if(!local&&!user)return new Response('HMBA development site. Volunteer access required.',{status:403,headers:{'Cache-Control':'no-store'}})
     if(path==='/api/me')return json({role:user?.role,local})
     const db=drizzle(env.DB)
+    const role=user?.role??req.headers.get('X-Demo-Role')
     if(path.startsWith('/assets/photos/')){
       const file=path.slice(15)
       if(!['11u-champions.jpg','dodgers-huddle.jpg'].includes(file)) return new Response(null,{status:404})
@@ -32,20 +34,46 @@ export default {
     if(path==='/content/site-data.json'){
       const current=await load()
       if(!current)return json({error:'Run npm run setup'},503)
-      const site=current.season.site as {bulletins:unknown[],fieldStatus:unknown}
+      const preview=url.searchParams.get('preview')==='1'
+      if(preview&&role!=='Editor')return json({error:'Only editors can preview draft website content.'},403)
+      const content=await loadWebsite(env.DB,current.season.year,current.season.site)
+      const site=(preview?(content.draft??content.published):content.published) as {bulletins:unknown[],fieldStatus:unknown}
       const live=publicContent(current.board)
       return json({...site,bulletins:[...live.notices,...site.bulletins],spotlights:live.cards,fieldStatus:live.field??site.fieldStatus})
     }
+    if(path==='/api/media')return mediaApi(req,env.DB,role)
+    if(path==='/api/website'&&role!=='Editor')return json({error:'Only editors can manage website content.'},403)
+    if(path==='/api/website'||path.startsWith('/assets/uploads/')){
+      const current=await load()
+      if(!current)return json({error:'Run npm run setup'},503)
+      if(path==='/api/website')return websiteApi(req,env.DB,current.season.year,current.season.site,role)
+      return servePhoto(env.DB,path.slice(1),current.season.year,current.season.site,local&&url.searchParams.get('preview')==='1'?'Editor':role)
+    }
+    if(path==='/'||path==='/index.html'){
+      const preview=url.searchParams.get('preview')==='1'
+      if(preview&&!local&&role!=='Editor')return json({error:'Only editors can preview draft website content.'},403)
+      const current=await load()
+      const headers=new Headers(req.headers);headers.delete('If-None-Match');headers.delete('If-Modified-Since')
+      const response=await env.ASSETS.fetch(new Request(req,{headers}))
+      if(!current)return response
+      const content=await loadWebsite(env.DB,current.season.year,current.season.site)
+      return renderSiteHtml(response,preview?(content.draft??content.published):content.published,preview)
+    }
     if(!path.startsWith('/api/')&&!path.startsWith('/admin')) return env.ASSETS.fetch(req)
-    if(path.startsWith('/admin')) return env.ASSETS.fetch(req)
+    if(path.startsWith('/admin')) {
+      const response=await env.ASSETS.fetch(req)
+      if(!response.headers.get('Content-Type')?.includes('text/html'))return response
+      const headers=new Headers(response.headers);headers.set('Cache-Control','private, no-store')
+      return new Response(response.body,{status:response.status,headers})
+    }
     if(path!=='/api/board')return json({error:'Unknown resource'},404)
     const current=await load()
     if(!current)return json({error:'Run npm run setup'},503)
     const {season,board}=current
     const year=season.year
-    const role=user?.role??req.headers.get('X-Demo-Role')
     if(role!=='Coach'&&role!=='Editor'&&role!=='Grounds')return json({error:'Select a preview role'},403)
-    const view=(b:Board)=>({...viewBoard(b,role,user?.id),year})
+    const guideYear=Number((await loadWebsite(env.DB,year,season.site)).published.season)
+    const view=(b:Board)=>({...viewBoard(b,role,user?.id),year,guideYear})
     if(req.method==='GET')return json(view(board))
     if(req.method!=='POST'||req.headers.get('Origin')!==url.origin||req.headers.get('Content-Type')!=='application/json')return json({error:'Request denied'},403)
     const raw=await req.text()
