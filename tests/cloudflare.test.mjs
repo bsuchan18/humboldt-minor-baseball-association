@@ -12,6 +12,7 @@ test('Cloudflare D1, R2 and the registrar Worker',async()=>{
   for(const sql of readFileSync('migrations/0000_foundation.sql','utf8').split('--> statement-breakpoint'))await db.prepare(sql.trim()).run()
   await db.prepare(readFileSync('migrations/0001_publishing.sql','utf8')).run()
   for(const statement of readFileSync('migrations/0002_website_content.sql','utf8').split(';').filter(s=>s.trim())) await db.prepare(statement).run()
+  await db.prepare(readFileSync('migrations/0003_media_tags.sql','utf8')).run()
   await db.prepare('INSERT INTO seasons(year,site) VALUES (?,?)').bind(2026,readFileSync('seed/site-data.json','utf8')).run()
   const bucket=await mf.getR2Bucket('MEDIA')
   await bucket.put('dodgers-huddle.jpg',readFileSync('seed/photos/dodgers-huddle.jpg'))

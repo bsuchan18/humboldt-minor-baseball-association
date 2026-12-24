@@ -1,6 +1,7 @@
 import {maxPhotoBytes,maxPhotos,photoIds,uploadPath,validateSite,withDefaults,type MediaItem,type SiteDocument,type WebsiteState} from './content.ts'
 import type {Role} from './publishing.ts'
 import {stripWebpMetadata,webpDimensions} from './webp.ts'
+import {validatePhotoTags,type PhotoTags} from './media.ts'
 export {webpDimensions} from './webp.ts'
 
 type Row={year:number;revision:number;published:string;draft:string|null;previous:string|null;updated_at:string}
@@ -48,9 +49,10 @@ export async function websiteApi(req:Request,db:D1Database,year:number,base:unkn
   return json(view(await loadWebsite(db,year,base)))
  }catch(error){return json({error:error instanceof Error?error.message:'Unable to update website.'},400)}
 }
-type MediaRow={id:string;name:string;alt:string;bytes:number;width:number;height:number;created_at:string}
-const mediaItem=(r:MediaRow):MediaItem=>({id:r.id,name:r.name,alt:r.alt,bytes:r.bytes,width:r.width,height:r.height,createdAt:r.created_at,path:`assets/uploads/${r.id}.webp`})
-async function library(db:D1Database){const rows=await db.prepare('SELECT id,name,alt,bytes,width,height,created_at FROM website_media ORDER BY created_at DESC,id').all<MediaRow>();return {items:rows.results.map(mediaItem),limit:maxPhotos,maxBytes:maxPhotoBytes,usedBytes:rows.results.reduce((sum,r)=>sum+r.bytes,0)}}
+type MediaRow={id:string;name:string;alt:string;bytes:number;width:number;height:number;created_at:string;category:string|null;division:string|null;season:number|null}
+const mediaItem=(r:MediaRow):MediaItem=>({id:r.id,name:r.name,alt:r.alt,bytes:r.bytes,width:r.width,height:r.height,createdAt:r.created_at,path:`assets/uploads/${r.id}.webp`,tags:{category:r.category??'',division:r.division??'',season:r.season??null}})
+async function library(db:D1Database){const rows=await db.prepare('SELECT m.id,m.name,m.alt,m.bytes,m.width,m.height,m.created_at,t.category,t.division,t.season FROM website_media m LEFT JOIN website_media_tags t ON t.media_id=m.id ORDER BY m.created_at DESC,m.id').all<MediaRow>();return {items:rows.results.map(mediaItem),limit:maxPhotos,maxBytes:maxPhotoBytes,usedBytes:rows.results.reduce((sum,r)=>sum+r.bytes,0)}}
+function tagWrite(db:D1Database,id:string,tags:PhotoTags){return db.prepare(`INSERT INTO website_media_tags(media_id,category,division,season) SELECT id,?,?,? FROM website_media WHERE id=? ON CONFLICT(media_id) DO UPDATE SET category=excluded.category,division=excluded.division,season=excluded.season`).bind(tags.category,tags.division,tags.season,id)}
 export async function mediaApi(req:Request,db:D1Database,role:Role|string|null){
  if(role!=='Editor')return json({error:'Only editors can manage media.'},403)
  if(req.method==='GET')return json(await library(db))
@@ -59,15 +61,17 @@ export async function mediaApi(req:Request,db:D1Database,role:Role|string|null){
   const input=await readJson(req,410_000)
   if(input.action==='upload'){
    const {name,alt,image,permission}=input
+   const tags=validatePhotoTags(input.tags)
    if(typeof name!=='string'||!name.trim()||name.length>120||typeof alt!=='string'||!alt.trim()||alt.length>180)throw Error('Enter a photo name and an accessible description.')
    if(permission!==true)throw Error('Confirm that HMBA has permission to use this image on the website.')
    if(typeof image!=='string'||image.length>400_000||!/^([A-Za-z0-9+/]{4})*([A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(image))throw Error('Invalid photo data.')
    const raw=atob(image),incoming=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)incoming[i]=raw.charCodeAt(i)
    const data=stripWebpMetadata(incoming),{width,height}=webpDimensions(data)
    const id=crypto.randomUUID(),createdAt=new Date().toISOString()
-   const saved=await db.prepare(`INSERT INTO website_media(id,name,alt,bytes,width,height,created_at,body) SELECT ?,?,?,?,?,?,?,? WHERE (SELECT count(*) FROM website_media) < ? RETURNING id`).bind(id,name.trim(),alt.trim(),data.byteLength,width,height,createdAt,data.buffer,maxPhotos).first()
-   if(!saved)return json({error:'Photo library is full. Remove unused photos before uploading more.'},409)
-   return json({...await library(db),uploaded:mediaItem({id,name:name.trim(),alt:alt.trim(),bytes:data.byteLength,width,height,created_at:createdAt})},201)
+   const [saved]=await db.batch([db.prepare(`INSERT INTO website_media(id,name,alt,bytes,width,height,created_at,body) SELECT ?,?,?,?,?,?,?,? WHERE (SELECT count(*) FROM website_media) < ? RETURNING id`).bind(id,name.trim(),alt.trim(),data.byteLength,width,height,createdAt,data.buffer,maxPhotos),tagWrite(db,id,tags)])
+   if(!saved.results.length)return json({error:'Photo library is full. Remove unused photos before uploading more.'},409)
+   const list=await library(db)
+   return json({...list,uploaded:list.items.find(item=>item.id===id)},201)
   }
   if(input.action==='delete'){
    const id=input.id
@@ -81,8 +85,9 @@ export async function mediaApi(req:Request,db:D1Database,role:Role|string|null){
    const {id,name,alt}=input
    if(typeof id!=='string'||!uploadPath.test(`assets/uploads/${id}.webp`))throw Error('Invalid photo.')
    if(typeof name!=='string'||!name.trim()||name.length>120||typeof alt!=='string'||!alt.trim()||alt.length>180)throw Error('Enter a photo name and an accessible description.')
-   const updated=await db.prepare('UPDATE website_media SET name=?,alt=? WHERE id=? RETURNING id').bind(name.trim(),alt.trim(),id).first()
-   if(!updated)return json({error:'This photo no longer exists.'},404)
+   const update=db.prepare('UPDATE website_media SET name=?,alt=? WHERE id=? RETURNING id').bind(name.trim(),alt.trim(),id)
+   const [updated]=await db.batch(input.tags===undefined?[update]:[update,tagWrite(db,id,validatePhotoTags(input.tags))])
+   if(!updated.results.length)return json({error:'This photo no longer exists.'},404)
    return json(await library(db))
   }
   throw Error('Unknown media action.')

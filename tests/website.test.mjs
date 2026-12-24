@@ -7,6 +7,7 @@ import seed from '../seed/site-data.json' with {type:'json'}
 import {withDefaults,validateSite,maxPhotos} from '../src/content.ts'
 import {webpDimensions} from '../src/website.ts'
 import {stripWebpMetadata} from '../src/webp.ts'
+import {emptyTags,defaultPhotoFilters,filterPhotos,photoPage,photoPageSize,validatePhotoTags} from '../src/media.ts'
 const fixture='UklGRkYAAABXRUJQVlA4IDoAAABQAwCdASpAACAAPmEwlUekIyIhJAgAgAwJZwB2AABGlCiZYAD+9Ykf//jePAryXZX//0KNlE0mAAAA'
 const fixtureBytes=Uint8Array.from(Buffer.from(fixture,'base64'))
 const chunk=(tag,bytes)=>{const header=Buffer.alloc(8);header.write(tag,'ascii');header.writeUInt32LE(bytes.length,4);return Buffer.concat([header,Buffer.from(bytes),Buffer.alloc(bytes.length%2)])}
@@ -17,6 +18,16 @@ const frame=fixtureBytes.subarray(12)
 const withMetadata=riff(extended(0x2c),chunk('ICCP',Buffer.from('sample color profile')),frame,chunk('EXIF',Buffer.from('synthetic metadata')),chunk('XMP ',Buffer.from('synthetic XMP')))
 const cleanExtended=riff(extended(0),frame)
 const initial=withDefaults(seed)
+test('photo browsing supports 500 photos, search by tags, combined filters and bounded pages',()=>{
+ const items=Array.from({length:500},(_,i)=>({path:`test/${i}`,name:`Photo ${i}`,alt:i===20?'Pitcher on the mound':'Team sample',createdAt:new Date(2026,0,1,0,0,i).toISOString(),tags:i%2===0?{category:'Game action',division:'11U',season:2026}:{...emptyTags}}))
+ const recent=filterPhotos(items,defaultPhotoFilters);assert.equal(recent[0].name,'Photo 499');assert.equal(photoPage(recent,0).items.length,photoPageSize);assert.equal(photoPage(recent,999).items.length,8)
+ assert.equal(photoPage(recent,999).page,41);assert.equal(photoPage([],9).page,0)
+ assert.equal(filterPhotos(items,{...defaultPhotoFilters,query:'PITCHER 11u',category:'Game action',division:'11U',season:'2026'})[0].name,'Photo 20')
+ assert.equal(filterPhotos(items,{...defaultPhotoFilters,category:'untagged'}).length,250)
+ assert.equal(filterPhotos([...items,{...items[0],path:'built-in',builtin:true}],{...defaultPhotoFilters,source:'builtin'}).length,1)
+ assert.deepEqual(validatePhotoTags(undefined),emptyTags);assert.deepEqual(validatePhotoTags({category:'Sponsors',division:'',season:2027}),{category:'Sponsors',division:'',season:2027})
+ for(const tags of [[],{category:'Unknown'},{division:'8U'},{season:'2026'},{season:2026.1},{season:1800}])assert.throws(()=>validatePhotoTags(tags))
+})
 test('website content defaults retain the existing guide, links, stories and historic finals',()=>{
  const next=validateSite(initial,initial)
  assert.equal(next.season,2026);assert.equal(next.links.registration,seed.links.registration)
@@ -60,7 +71,7 @@ test('isolated D1: Editor photo upload, draft preview, publish, restore and remo
  const mf=new Miniflare({d1Persist:'.wrangler/tests/'+crypto.randomUUID(),modules:true,script:bundle.outputFiles[0].text,compatibilityDate:'2026-05-01',bindings:{LOCAL_ADMIN:'1'},d1Databases:['DB'],serviceBindings:{ASSETS:()=>new Response(readFileSync('public/index.html','utf8'),{headers:{'Content-Type':'text/html; charset=utf-8'}})},cf:false})
  try{
   const db=await mf.getD1Database('DB')
-  for(const migration of ['0000_foundation.sql','0001_publishing.sql','0002_website_content.sql','0002_website_content.sql'])for(const statement of readFileSync('migrations/'+migration,'utf8').split('--> statement-breakpoint'))await db.prepare(statement.trim()).run()
+  for(const migration of ['0000_foundation.sql','0001_publishing.sql','0002_website_content.sql','0002_website_content.sql','0003_media_tags.sql','0003_media_tags.sql'])for(const statement of readFileSync('migrations/'+migration,'utf8').split('--> statement-breakpoint'))await db.prepare(statement.trim()).run()
   await db.prepare('INSERT INTO seasons(year,site) VALUES (?,?)').bind(2026,JSON.stringify(seed)).run()
   const origin='http://127.0.0.1:8787'
   const request=(path,role,body,headers={})=>mf.dispatchFetch(origin+path,{method:body?'POST':'GET',headers:{...(role?{'X-Demo-Role':role}:{}),...(body?{Origin:origin,'Content-Type':'application/json'}:{}),...headers},body:body?JSON.stringify(body):undefined})
@@ -75,13 +86,27 @@ test('isolated D1: Editor photo upload, draft preview, publish, restore and remo
   const before=await live();assert.equal(before.copy.tagline,initial.copy.tagline)
   const get=await (await request('/api/website','Editor')).json();assert.equal(get.revision,0);assert.equal(get.draft,null)
   const upload={action:'upload',name:'Test photo',alt:'A fictional blue sample rectangle',permission:true,image:Buffer.from(withMetadata).toString('base64')}
+  // A pre-tagging photo remains discoverable after the additive migration.
+  const legacyId=crypto.randomUUID();await db.prepare('INSERT INTO website_media(id,name,alt,bytes,width,height,created_at,body) VALUES (?,?,?,?,?,?,?,?)').bind(legacyId,'Legacy photo','Existing photo',fixtureBytes.byteLength,64,32,new Date().toISOString(),fixtureBytes.buffer).run()
+  assert.deepEqual((await (await media()).json()).items.find(p=>p.id===legacyId).tags,emptyTags)
+  const tags={category:'Game action',division:'11U',season:2027}
+  assert.equal((await media({...upload,tags:{...tags,season:1800}})).status,400)
+  assert.equal((await media({action:'update',id:legacyId,name:'Legacy photo',alt:'Existing photo',tags})).status,200)
+  assert.deepEqual((await (await media()).json()).items.find(p=>p.id===legacyId).tags,tags)
+  assert.equal((await media({action:'delete',id:legacyId})).status,200)
+  assert.equal(await db.prepare('SELECT media_id FROM website_media_tags WHERE media_id=?').bind(legacyId).first(),null)
   assert.equal((await media({...upload,permission:false})).status,400)
   assert.equal((await media({...upload,alt:''})).status,400)
   assert.equal((await media({...upload,image:'AAAA'})).status,400)
   assert.equal((await request('/api/media','Editor',upload,{Origin:'https://other.example'})).status,403)
   assert.equal((await media(upload,'Coach')).status,403)
-  const uploadedResponse=await media(upload);assert.equal(uploadedResponse.status,201,await uploadedResponse.clone().text());const uploaded=await uploadedResponse.json();const item=uploaded.uploaded
+  const uploadedResponse=await media({...upload,tags});assert.equal(uploadedResponse.status,201,await uploadedResponse.clone().text());const uploaded=await uploadedResponse.json();const item=uploaded.uploaded
+  assert.deepEqual(item.tags,tags)
   assert.equal(uploaded.items.length,1);assert.equal((await media({action:'update',id:item.id,name:'New sample name',alt:item.alt})).status,200);assert.equal((await (await request('/api/media','Editor')).json()).items[0].name,'New sample name');assert.equal(uploaded.limit,maxPhotos);assert.equal(item.width,64);assert.equal(item.height,32)
+  assert.deepEqual((await (await media()).json()).items[0].tags,tags)
+  assert.equal((await media({action:'update',id:item.id,name:'New sample name',alt:item.alt,tags:{...tags,division:'13U'}},'Coach')).status,403)
+  assert.equal((await media({action:'update',id:item.id,name:'New sample name',alt:item.alt,tags:{...tags,division:'13U'}})).status,200)
+  assert.equal((await (await media()).json()).items[0].tags.division,'13U')
   assert.equal((await request('/'+item.path,'Coach')).status,404);const privatePhoto=await request('/'+item.path,'Editor');assert.equal(privatePhoto.status,200);assert.deepEqual(new Uint8Array(await privatePhoto.arrayBuffer()),cleanExtended);assert.equal(item.bytes,cleanExtended.length)
   const edited=structuredClone(get.published);edited.copy.tagline='A new sample tagline';edited.faqs[0].answer='Sample FAQ.';edited.stories[0].image=item.path;edited.stories[0].alt=item.alt;edited.sponsors.push({name:'Sample sponsor',url:'',logo:item.path});edited.visibility.sponsors=true;edited.parks[0].name='Sample park';edited.bulletins[0].title='Sample notice';edited.headwear.model='Sample cap';edited.championships[0].title='Sample trophy';edited.desk.schedule.description='Sample schedules'
   const missing=structuredClone(edited);missing.stories[0].image='assets/uploads/00000000-0000-0000-0000-000000000000.webp';assert.equal((await post({action:'save',revision:0,content:missing})).status,409)
