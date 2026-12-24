@@ -721,6 +721,8 @@ input[type='checkbox'] {
   }
   .post {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-content: stretch;
     justify-items: start;
     gap: 7px;
   }
