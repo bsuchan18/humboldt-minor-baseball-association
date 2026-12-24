@@ -6,6 +6,18 @@ Run `node scripts/volunteer.mjs` after installing dependencies, then open Clubho
 
 For the local site with saved changes, run Start-Clubhouse.ps1 from the clubhouse folder in PowerShell. Visit http://127.0.0.1:8787/admin/ and open the public site in another tab. Refresh the public tab to see approved notices on the Noticeboard and spotlights in Baseball Cards. The local database is shared across sessions on this computer. Demo roles represent groups, not individual accounts. Do not expose this server or submit personal information.
 
+## Private development volunteer roles
+
+Use a distinct, approved email for each individual. Do not share logins, hand off one-time codes, or commit volunteer email addresses to the repository. Cloudflare Access must permit that exact email on the **HMBA development application**, and the `hmba-dev` D1 `volunteers` table must assign the corresponding role. These are independent checks; adding someone to Access alone does not grant a dashboard role. Do not add volunteers as Cloudflare account administrators or use a broad email-domain rule.
+
+| Role | Allowed actions |
+| --- | --- |
+| Coach | Submit announcements and player spotlights for review; view own submissions and revise returned posts. Cannot publish or update field conditions. |
+| Editor | Review, return, publish, edit and archive posts; create live content; update field conditions. |
+| Grounds | Post or clear the diamond report immediately. Cannot create or publish posts. |
+
+For a real multi-account acceptance test, sign in with your own email in separate browser profiles (or separate devices) using Cloudflare's email PIN. In the [development dashboard](https://hmba-clubhouse-dev.humboldt-minor-baseball.workers.dev/admin/), verify the assigned role in the header. With fictional content only: have the Coach submit a notice; confirm it is absent from the homepage until the Editor approves it; return it for changes; have the Coach correct and resubmit it; have the Editor publish, verify it on the development homepage, then archive it. Have the Grounds volunteer post a clearly labeled sample field report, verify it on the development homepage, and clear it. Confirm that each role cannot perform actions outside its permissions. When removing a test volunteer, remove both their D1 role and their Access authorization without changing other approved accounts.
+
 ## HMBA decisions and accounts
 
 - [ ] Identify the person responsible for domain renewal and the person with access to DNS. Record where email and the current TeamLinkt website are hosted. Leave the existing DNS records in place.

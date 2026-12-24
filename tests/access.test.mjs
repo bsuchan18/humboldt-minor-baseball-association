@@ -20,13 +20,20 @@ test('approved identity receives only the role assigned in D1',async t=>{
     assert.equal(String(url),issuer+'/cdn-cgi/access/certs')
     return Response.json({keys:[{...jwk,kid:'fixture',alg:'RS256'}]})
   })
-  const DB={prepare:()=>({bind:email=>({first:async()=>email==='coach@example.org'?{role:'Coach'}:null})})}
+  const roles=new Map([['coach@example.org','Coach'],['editor@example.org','Editor'],['grounds@example.org','Grounds']])
+  const DB={prepare:()=>({bind:email=>({first:async()=>roles.has(email)?{role:roles.get(email)}:null})})}
   const env={DB,ACCESS_ISSUER:issuer,ACCESS_AUD:audience}
-  for(const [email,aud,status] of [['coach@example.org',audience,200],['other@example.org',audience,403],['coach@example.org','different-app',403]]){
-    const signed=await new SignJWT({email}).setProtectedHeader({alg:'RS256',kid:'fixture'}).setSubject('coach-id').setIssuer(issuer).setAudience(aud).setExpirationTime('5m').sign(privateKey)
-    const res=await worker.fetch(new Request(host+'/api/me',{headers:{'Cf-Access-Jwt-Assertion':signed,'X-Demo-Role':'Editor'}}),env)
+  for(const [email,aud,role,spoof,status] of [
+    ['coach@example.org',audience,'Coach','Editor',200],
+    ['editor@example.org',audience,'Editor','Grounds',200],
+    ['grounds@example.org',audience,'Grounds','Editor',200],
+    ['other@example.org',audience,null,'Editor',403],
+    ['coach@example.org','different-app',null,'Editor',403],
+  ]){
+    const signed=await new SignJWT({email}).setProtectedHeader({alg:'RS256',kid:'fixture'}).setSubject(email.split('@')[0]+'-id').setIssuer(issuer).setAudience(aud).setExpirationTime('5m').sign(privateKey)
+    const res=await worker.fetch(new Request(host+'/api/me',{headers:{'Cf-Access-Jwt-Assertion':signed,'X-Demo-Role':spoof}}),env)
     assert.equal(res.status,status)
-    if(status===200)assert.deepEqual(await res.json(),{role:'Coach',local:false})
+    if(status===200)assert.deepEqual(await res.json(),{role,local:false})
   }
 })
 test('returned content is restricted to the original contributor',()=>{
