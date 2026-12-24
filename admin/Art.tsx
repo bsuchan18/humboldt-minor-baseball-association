@@ -41,7 +41,7 @@ function Tower({ x, y }: { x: number; y: number }) {
 }
 export function Park() {
   return (
-    <svg className="park" aria-hidden="true" viewBox="0 0 700 220" fill="none">
+    <svg className="park" aria-hidden="true" viewBox="0 0 700 220" preserveAspectRatio="xMidYMax slice" fill="none">
       <defs>
         <linearGradient id="sky" x2="0" y2="1">
           <stop stopColor="#3387dd" />
