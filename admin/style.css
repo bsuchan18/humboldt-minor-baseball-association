@@ -587,30 +587,35 @@ input[type='checkbox'] {
     margin-top: 18px;
   }
   .park {
-    right: -36px;
-    height: auto;
-    width: 110%;
+    right: 0;
+    height: clamp(94px, 25vw, 142px);
+    width: 100%;
     bottom: 0;
   }
   .hero {
     align-items: start;
     min-height: 0;
-    padding-bottom: 19%;
-    background: linear-gradient(#123e94 40%, #3387dd);
+    padding-bottom: clamp(94px, 25vw, 142px);
+    background: #123e94;
   }
-  .hero:before {
+  .hero:after {
     content: '';
     position: absolute;
-    inset: 0;
-    background: linear-gradient(#123e94 33%, transparent 72%);
+    bottom: 0;
+    right: 0;
+    left: 0;
+    height: clamp(94px, 25vw, 142px);
+    background: linear-gradient(180deg, #123e94, transparent 35%);
     z-index: -1;
+    pointer-events: none;
   }
   .intro {
-    background: none;
-    padding: 22px 20px 8px;
+    width: 100%;
+    background: #123e94;
+    padding: 20px 20px 4px;
   }
   .intro p {
-    max-width: 72%;
+    max-width: 100%;
     font-size: 14px;
   }
   h1 {
@@ -642,7 +647,32 @@ input[type='checkbox'] {
     padding-top: 16px;
   }
   nav {
-    gap: 0 14px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
+    gap: 6px;
+    margin-top: 14px;
+    padding-bottom: 14px;
+  }
+  nav button {
+    min-height: 44px;
+    padding: 7px 5px;
+    justify-content: center;
+    gap: 4px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: #f7f9fc;
+    font-size: 13px;
+    line-height: 1.2;
+  }
+  nav [aria-pressed='true'],
+  nav [aria-pressed='true']:hover:not(:disabled) {
+    color: white;
+    background: var(--blue);
+    border-color: var(--blue);
+  }
+  nav [aria-pressed='true'] span {
+    background: #ffffff26;
+    color: white;
   }
   .account {
     margin: 0;
@@ -688,6 +718,14 @@ input[type='checkbox'] {
   }
   .buttons {
     gap: 6px;
+  }
+  .post {
+    display: grid;
+    justify-items: start;
+    gap: 7px;
+  }
+  .post > span:first-child {
+    width: 100%;
   }
   .post > svg {
     display: none;
