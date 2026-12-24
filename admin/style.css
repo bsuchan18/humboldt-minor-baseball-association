@@ -124,6 +124,41 @@ header a svg {
   width: 34px;
   padding: 7px;
 }
+.account-menu {
+  position: relative;
+}
+.account-menu summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  list-style: none;
+  cursor: pointer;
+  min-height: 44px;
+}
+.account-menu summary::-webkit-details-marker { display: none; }
+.account-menu summary::after {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(45deg);
+  margin-left: 1px;
+}
+.account-dropdown {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 5px);
+  z-index: 20;
+  min-width: 140px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 5px;
+  background: white;
+  box-shadow: 0 9px 25px #0b234b30;
+}
+.account-dropdown a { width: 100%; color: var(--blue); min-height: 44px; justify-content: flex-start; }
+.account-dropdown a:hover { background: #edf3fc; }
 select {
   background: #183862;
   border: 1px solid #587197;
@@ -246,7 +281,8 @@ h3 {
 }
 .notice,
 .outline,
-.Review {
+.Review,
+.Scheduled {
   background: #e8f1ff;
   color: var(--blue);
 }
@@ -384,7 +420,8 @@ nav span {
 }
 .UNPOSTED,
 .Expired,
-.Archived {
+.Archived,
+.Draft {
   background: #edf1f7;
   color: #52657e;
 }
@@ -510,6 +547,7 @@ input[type='checkbox'] {
 .primary:not(:disabled):hover {
   background: #0d398e;
 }
+.secondary { border: 1px solid #b4c9eb; color: var(--blue); padding: 10px 13px; background: white; }
 .danger {
   margin-right: auto;
   color: #ae2834;
@@ -530,30 +568,90 @@ input[type='checkbox'] {
   border-color: var(--blue);
   color: var(--blue);
 }
-.preview {
-  margin: 14px 0;
-  padding: 24px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  overflow-wrap: anywhere;
+.attention {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
 }
-.preview h3 {
-  margin: 8px 0;
+.attention button {
+  flex: 1 1 260px;
+  justify-content: flex-start;
+  text-align: left;
+  padding: 13px 15px;
+  background: #fff6e4;
+  border: 1px solid #ecd6ac;
+  color: #865000;
 }
-.preview p {
-  white-space: pre-wrap;
-  font-size: 16px;
-  color: inherit;
-  margin-bottom: 12px;
+.attention button:not(:disabled):hover { background: #ffedc6; }
+.attention button > svg:last-child { margin-left: auto; }
+.attention small { color: #805d28; }
+.review-feedback {
+  margin: 16px 0;
+  padding: 14px 15px;
+  background: #fff4de;
+  border-left: 3px solid #e5a332;
+  border-radius: 8px;
+  color: #6f440b;
 }
-.Spotlight {
-  background: #123e94;
-  color: white;
-  text-align: center;
+.review-feedback p { white-space: pre-wrap; overflow-wrap: anywhere; color: inherit; }
+.schedule-input .row { align-items: start; }
+.schedule-input .link { margin-top: 0; min-height: 38px; }
+.form-error { color: #ad2637; background: #ffeaec; padding: 8px 12px; border-radius: 6px; }
+.meta { font-size: 13px; margin: 10px 0; }
+.history { margin-top: 17px; border-top: 1px solid var(--line); padding-top: 13px; }
+.history summary { cursor: pointer; font-weight: 650; font-size: 14px; padding: 3px 0; }
+.history ol { list-style: none; padding: 0 0 0 10px; margin: 12px 0 0; border-left: 2px solid var(--line); }
+.history li { position: relative; margin: 0 0 12px; padding: 2px 8px; overflow-wrap: anywhere; }
+.history li::before { content: ''; position: absolute; left: -15px; top: 9px; width: 8px; height: 8px; border-radius: 50%; background: var(--blue); }
+.history li b { font-size: 14px; }
+.history li p { white-space: pre-wrap; }
+.website-preview { margin: 15px 0; overflow-wrap: anywhere; }
+.preview-label { letter-spacing: .05em; font-weight: 650; margin-bottom: 9px; }
+.notice-preview {
+  padding: 20px 22px;
+  background: #fffdf7;
+  border: 1px solid #c8cccf;
+  border-radius: 7px;
+  color: #17294e;
+  font-family: Arial, sans-serif;
 }
-.Spotlight small {
-  color: #dbe9ff;
+.notice-preview small { font: 600 10px/1.5 monospace; color: #b41529; letter-spacing: .13em; margin-bottom: 9px; }
+.notice-preview h3 { font-size: 18px; margin-bottom: 8px; }
+.notice-preview p { color: #5c6575; font-size: 14px; line-height: 1.65; }
+.preview-switch { display: flex; justify-content: center; gap: 7px; margin-bottom: 10px; }
+.preview-switch button { background: #f3f6fb; border: 1px solid var(--line); font-size: 14px; min-height: 44px; }
+.preview-switch [aria-pressed='true'] { background: var(--blue); color: white; border-color: var(--blue); }
+.preview-switch [aria-pressed='true']:not(:disabled):hover { background: #0d398e; }
+.card-preview {
+  --card: #20366d;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  text-align: left;
+  gap: 0;
+  width: min(100%, 295px);
+  min-height: 340px;
+  margin: auto;
+  padding: 15px;
+  border: 1px solid #c6bda9;
+  border-radius: 7px;
+  background: #fffbeb;
+  color: var(--card);
+  box-shadow: 0 8px 16px #14274718, inset 0 0 0 6px #fffbeb, inset 0 0 0 8px var(--card);
 }
+.card-preview:not(:disabled):hover { background: #fffbeb; }
+.card-series { display: flex; justify-content: space-between; align-items: center; padding: 5px 4px 12px; font: 600 10px/1.5 monospace; letter-spacing: .07em; }
+.card-portrait { background: var(--card); min-height: 140px; display: grid; place-items: center; padding: 20px; }
+.card-portrait img { max-width: 100%; object-fit: contain; }
+.card-name { padding: 12px; border-top: 4px solid #e3bb72; background: var(--card); color: #fffdf7; }
+.card-name small { color: #fffdf7; font: 600 10px/1.5 monospace; letter-spacing: .07em; margin-bottom: 5px; }
+.card-preview strong { display: block; font: 800 26px/1.08 'Arial Narrow', Arial, sans-serif; overflow-wrap: anywhere; }
+.card-back, .card-back:not(:disabled):hover { background: repeating-linear-gradient(#fffbeb 0 27px,#e0e1d9 27px 28px); }
+.card-back strong { margin: 7px 0 12px; padding: 13px 0; border-block: 3px solid currentColor; }
+.card-bio { font-size: 15px; font-weight: 400; line-height: 1.55; }
+.preview-flip { margin-top: auto; padding: 13px 0 2px; text-align: center; font: 600 10px/1.5 monospace; letter-spacing: .06em; }
 @media (max-width: 1050px) {
   .park {
     right: -70px;
