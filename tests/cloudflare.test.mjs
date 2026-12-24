@@ -3,6 +3,7 @@ import {build} from 'esbuild'
 import {readFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import {skMinute} from '../src/publishing.ts'
 test('Cloudflare D1, R2 and the registrar Worker',async()=>{
  const bundle=await build({entryPoints:['src/worker.ts'],bundle:true,write:false,format:'esm',platform:'browser'})
  const mf=new Miniflare({d1Persist:'.wrangler/tests/'+crypto.randomUUID(),r2Persist:'.wrangler/tests/'+crypto.randomUUID(),modules:true,script:bundle.outputFiles[0].text,compatibilityDate:'2026-05-01',bindings:{LOCAL_ADMIN:'1'},d1Databases:['DB'],r2Buckets:['MEDIA'],cf:false})
@@ -62,7 +63,7 @@ test('Cloudflare D1, R2 and the registrar Worker',async()=>{
   const visible=async()=> (await live()).bulletins.filter(p=>p.title===review.title)
   assert.deepEqual(await visible(),[])
   assert.equal((await send('Grounds',{action:'publish',id:sample.id,revision:7})).status,400)
-  const returned=await (await send('Editor',{action:'return',id:sample.id,revision:7})).json()
+  const returned=await (await send('Editor',{action:'return',id:sample.id,revision:7,feedback:'Please include the helmet.'})).json()
   assert.equal(returned.posts.find(p=>p.id===sample.id).stage,'Returned')
   assert.deepEqual(await visible(),[])
   const resubmitted=await (await send('Coach',{...review,id:sample.id,text:'Example only: bring your glove and helmet.',revision:8})).json()
@@ -82,5 +83,29 @@ test('Cloudflare D1, R2 and the registrar Worker',async()=>{
   assert.equal((await send('Grounds',{action:'field',state:'UNPOSTED',message:'Check with your coach before heading out.',revision:12})).status,200)
   assert.equal((await live()).fieldStatus.state,'UNPOSTED')
   assert.equal((await live()).links.registration,site.links.registration)
+  // Persist a partial draft, retrieve it in a later request, and verify it is
+  // absent from the editor queue, Grounds view and public website.
+  const get=async role=>(await mf.dispatchFetch(origin+'/api/board',{headers:{'X-Demo-Role':role}})).json()
+  const privateDraft={action:'saveDraft',kind:'Notice',title:'[SAMPLE] Scheduled practice',text:'',revision:13}
+  const draftSave=await (await send('Coach',privateDraft)).json()
+  assert.equal(draftSave.revision,14)
+  const privateId=draftSave.posts.find(p=>p.title===privateDraft.title).id
+  assert.equal((await get('Coach')).posts.find(p=>p.id===privateId).stage,'Draft')
+  assert.ok(!(await get('Editor')).posts.some(p=>p.id===privateId))
+  assert.ok(!(await get('Grounds')).posts.some(p=>p.id===privateId))
+  assert.ok(!(await live()).bulletins.some(p=>p.title===privateDraft.title))
+  assert.equal((await send('Coach',{...privateDraft,id:privateId,action:'submit',text:'',revision:14})).status,400)
+  await send('Coach',{...privateDraft,id:privateId,action:'submit',text:'Sample practice only.',revision:14})
+  assert.equal((await get('Editor')).posts.find(p=>p.id===privateId).stage,'Review')
+  const future=skMinute(Date.now()+3600000)
+  const scheduled=await (await send('Editor',{action:'publish',id:privateId,publishAt:future,revision:15})).json()
+  assert.equal(scheduled.posts.find(p=>p.id===privateId).stage,'Scheduled')
+  assert.equal(scheduled.posts.find(p=>p.id===privateId).publishAt,future)
+  assert.ok(!(await live()).bulletins.some(p=>p.title===privateDraft.title))
+  assert.equal((await send('Coach',{action:'publish',id:privateId,revision:16})).status,400)
+  const immediate=await (await send('Editor',{action:'publish',id:privateId,revision:16})).json()
+  assert.equal(immediate.posts.find(p=>p.id===privateId).publishAt,undefined)
+  assert.equal((await live()).bulletins.find(p=>p.title===privateDraft.title).text,'Sample practice only.')
+  assert.deepEqual(immediate.posts.find(p=>p.id===privateId).history.map(e=>e.label),['Draft saved','Submitted for review','Publication scheduled','Published'])
  }finally{await mf.dispose()}
 })

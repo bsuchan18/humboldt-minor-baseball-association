@@ -40,6 +40,6 @@ test('returned content is restricted to the original contributor',()=>{
   const item={kind:'Notice',action:'submit',title:'Sample',text:'Test'}
   let board=apply(empty(),'Coach',item,Date.now(),'one')
   const id=board.posts[0].id
-  board=apply(board,'Editor',{action:'return',id})
+  board=apply(board,'Editor',{action:'return',id,feedback:'Please revise the announcement.'})
   assert.throws(()=>apply(board,'Coach',{...item,id},Date.now(),'two'))
 })

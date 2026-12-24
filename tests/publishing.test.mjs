@@ -1,12 +1,12 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {apply,empty,publicContent} from '../src/publishing.ts'
+import {apply,empty,publicContent,postStage,scheduleTime,viewBoard} from '../src/publishing.ts'
 test('returned notice can be revised and expires at midnight Saskatchewan time',()=>{
  const time=Date.parse('2027-05-05T12:00:00Z')
  const notice={action:'submit',kind:'Notice',title:'Test',text:'Example',expires:'2027-05-06'}
  let b=apply(empty(),'Coach',notice,time)
  const id=b.posts[0].id
- b=apply(b,'Editor',{action:'return',id},time)
+ b=apply(b,'Editor',{action:'return',id,feedback:'Please correct the headline.'},time)
  b=apply(b,'Coach',{...notice,id,title:'Corrected'},time)
  assert.equal(publicContent(b,time).notices.length,0)
  b=apply(b,'Editor',{action:'publish',id},time)
@@ -42,4 +42,91 @@ test('direct publishing requires consent and cannot overwrite a review',()=>{
  const published=apply(board,'Editor',{action:'publish',id})
  assert.throws(()=>apply(published,'Editor',{...post,id}))
  assert.equal(publicContent(published).cards.length,1)
+})
+test('private drafts save incomplete content, survive editing and never leak to other users',()=>{
+ const now=Date.parse('2027-05-05T12:00:00Z')
+ const draft={action:'saveDraft',kind:'Spotlight',title:'Sample draft',text:''}
+ const board=apply(empty(),'Coach',draft,now,'coach-one')
+ const id=board.posts[0].id
+ assert.equal(board.posts[0].stage,'Draft')
+ assert.equal(board.posts[0].consent,false)
+ assert.equal(viewBoard(board,'Coach','coach-one').posts[0].mine,true)
+ assert.equal(viewBoard(board,'Coach','coach-two').posts.length,0)
+ assert.equal(viewBoard(board,'Editor','editor-one').posts.length,0)
+ assert.equal(viewBoard(board,'Grounds','grounds-one').posts.length,0)
+ assert.deepEqual(publicContent(board,now).cards,[])
+ assert.throws(()=>apply(board,'Coach',{...draft,id,text:'Stolen draft'},now,'coach-two'))
+ assert.throws(()=>apply(board,'Editor',{action:'archive',id},now,'editor-one'))
+ assert.throws(()=>apply(board,'Coach',{...draft,action:'submit',id,text:'Fictional team'},now,'coach-one'))
+ const revised=apply(board,'Coach',{...draft,id,text:'Fictional team',consent:true},now+1000,'coach-one')
+ assert.equal(revised.posts.length,1)
+ assert.equal(revised.posts[0].history.length,2)
+ const submitted=apply(revised,'Coach',{...draft,action:'submit',id,text:'Fictional team',consent:true},now+2000,'coach-one')
+ assert.equal(viewBoard(submitted,'Editor','editor-one').posts[0].stage,'Review')
+ assert.equal(viewBoard(submitted,'Editor','editor-one').posts[0].owner,undefined)
+ assert.equal(viewBoard(submitted,'Editor','editor-one').posts[0].history[0].actor,undefined)
+ assert.equal(publicContent(submitted,now+2000).cards.length,0)
+ assert.throws(()=>apply(submitted,'Coach',{action:'discardDraft',id},now,'coach-one'))
+ assert.equal(apply(revised,'Coach',{action:'discardDraft',id},now,'coach-one').posts.length,0)
+ const editorDraft=apply(empty(),'Editor',{action:'saveDraft',kind:'Notice',title:'My note'},now,'editor-one')
+ assert.equal(viewBoard(editorDraft,'Editor','editor-two').posts.length,0)
+ assert.throws(()=>apply(editorDraft,'Editor',{action:'saveLive',kind:'Notice',title:'Other editor',text:'Test',id:editorDraft.posts[0].id},now,'editor-two'))
+ const live=apply(editorDraft,'Editor',{action:'saveLive',kind:'Notice',title:'My note',text:'Test',id:editorDraft.posts[0].id},now,'editor-one')
+ assert.equal(publicContent(live,now).notices.length,1)
+})
+test('feedback and draft revisions on returned posts remain internal and preserve the review history',()=>{
+ const now=Date.parse('2027-05-05T12:00:00Z')
+ const notice={action:'submit',kind:'Notice',title:'Test',text:'Example'}
+ const submitted=apply(empty(),'Coach',notice,now,'coach-one')
+ const id=submitted.posts[0].id
+ assert.throws(()=>apply(submitted,'Editor',{action:'return',id,feedback:'  '},now,'editor-one'))
+ const returned=apply(submitted,'Editor',{action:'return',id,feedback:'Include the location.'},now+1000,'editor-one')
+ assert.equal(returned.posts[0].reviewNote,'Include the location.')
+ assert.equal(viewBoard(returned,'Coach','coach-one').posts[0].reviewNote,'Include the location.')
+ const saved=apply(returned,'Coach',{...notice,id,action:'saveDraft',text:'Revised example'},now+2000,'coach-one')
+ assert.equal(saved.posts[0].stage,'Returned')
+ assert.equal(saved.posts[0].reviewNote,'Include the location.')
+ assert.throws(()=>apply(saved,'Editor',{action:'publish',id},now+2000,'editor-one'))
+ const resubmitted=apply(saved,'Coach',{...notice,id,text:'Revised example'},now+3000,'coach-one')
+ const live=apply(resubmitted,'Editor',{action:'publish',id},now+4000,'editor-one')
+ assert.deepEqual(live.posts[0].history.map(e=>e.label),['Submitted for review','Returned for edits','Draft saved','Resubmitted for review','Published'])
+ assert.deepEqual(publicContent(live,now+4000).notices,[{category:'HMBA NEWS',title:'Test',text:'Revised example'}])
+})
+test('scheduled posts publish automatically in Saskatchewan time and expire without a background task',()=>{
+ const now=Date.parse('2027-05-05T12:00:00Z')
+ const time='2027-05-06T09:30'
+ const start=Date.parse('2027-05-06T15:30:00Z')
+ const notice={action:'submit',kind:'Notice',title:'Test',text:'Example',expires:'2027-05-06'}
+ const board=apply(empty(),'Coach',notice,now,'coach-one')
+ const id=board.posts[0].id
+ assert.equal(scheduleTime(time),start)
+ assert.ok(Number.isNaN(scheduleTime('2027-02-30T09:30')))
+ assert.throws(()=>apply(board,'Editor',{action:'publish',id,publishAt:'2027-05-04T09:30'},now,'editor-one'))
+ assert.throws(()=>apply(board,'Editor',{action:'publish',id,publishAt:'2027-05-07T09:30'},now,'editor-one'))
+ assert.throws(()=>apply(board,'Coach',{action:'publish',id,publishAt:time},now,'coach-one'))
+ let scheduled=apply(board,'Editor',{action:'publish',id,publishAt:time},now,'editor-one')
+ assert.equal(scheduled.posts[0].stage,'Scheduled')
+ assert.equal(postStage(scheduled.posts[0],start-1),'Scheduled')
+ assert.equal(publicContent(scheduled,start-1).notices.length,0)
+ assert.equal(postStage(scheduled.posts[0],start),'Published')
+ assert.equal(publicContent(scheduled,start).notices[0].title,'Test')
+ assert.equal(publicContent(scheduled,Date.parse('2027-05-07T05:59:59Z')).notices.length,1)
+ assert.equal(postStage(scheduled.posts[0],Date.parse('2027-05-07T06:00:00Z')),'Expired')
+ assert.equal(publicContent(scheduled,Date.parse('2027-05-07T06:00:00Z')).notices.length,0)
+ assert.throws(()=>apply(scheduled,'Editor',{...notice,action:'saveLive',id,publishAt:'2027-05-06T10:30'},start,'editor-one'))
+ const archived=apply(scheduled,'Editor',{action:'archive',id},now+1000,'editor-one')
+ assert.equal(publicContent(archived,start).notices.length,0)
+ scheduled=apply(scheduled,'Editor',{...notice,action:'saveLive',id,text:'Corrected',publishAt:'2027-05-06T10:30'},now+1000,'editor-one')
+ assert.equal(publicContent(scheduled,start).notices.length,0)
+ assert.equal(publicContent(scheduled,start+3600000).notices[0].text,'Corrected')
+ const immediate=apply(scheduled,'Editor',{action:'publish',id},now+2000,'editor-one')
+ assert.equal(publicContent(immediate,now+2000).notices[0].text,'Corrected')
+ assert.equal(immediate.posts[0].history.at(-1).label,'Published')
+})
+test('existing published rows without Phase 2 fields remain visible and editable',()=>{
+ const board={revision:1,posts:[{id:'legacy',kind:'Notice',title:'Existing notice',text:'Existing text',consent:false,stage:'Published',author:'Editor',expires:''}]}
+ assert.equal(publicContent(board).notices[0].title,'Existing notice')
+ const updated=apply(board,'Editor',{action:'saveLive',id:'legacy',kind:'Notice',title:'Existing notice',text:'Updated'})
+ assert.equal(updated.posts[0].history.length,1)
+ assert.equal(publicContent(updated).notices[0].text,'Updated')
 })
