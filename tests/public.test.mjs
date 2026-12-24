@@ -1,5 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
 import siteData from '../seed/site-data.json' with {type:'json'}
 import helpers from '../public/js/app.js'
 const {
@@ -12,6 +13,16 @@ const {
   slugifyFilename,
   validateSiteData
  } = helpers
+test('homepage section labels and quick links omit decorative ordering numbers', () => {
+  const html=readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
+  assert.doesNotMatch(html,/class="section-no"/);
+  const quickLinks=html.match(/<div class="quick-links">([\s\S]*?)<\/div>/)?.[1];
+  assert.ok(quickLinks);
+  assert.doesNotMatch(quickLinks,/<span>0[1-3]<\/span>/);
+  for(const anchor of ['divisions','teamlinkt','resources'])assert.ok(quickLinks.includes(`href="#${anchor}"`));
+  assert.ok(html.includes('id="season-label"')); // Keep useful season information.
+});
+
 test('public season seed is valid', () => {
   const res = validateSiteData(siteData);
   assert.equal(res.ok, true, res.errors.join('; '));
