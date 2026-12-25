@@ -8,7 +8,7 @@ export const roleDescriptions:Record<VolunteerRole,string> = {
   Administrator:'Manage volunteer access and all editor tasks.',
   Editor:'Review, publish and manage site content, photographs and field reports.',
   Coach:'Create announcements and player spotlights for editorial review.',
-  Grounds:'Post or clear diamond conditions.',
+  Grounds:'Post or clear all or selected diamond conditions.',
 }
 
 export type VolunteerAccount = {

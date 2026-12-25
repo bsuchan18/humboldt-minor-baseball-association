@@ -15,7 +15,7 @@ Use a distinct, approved email for each individual. Do not share logins, hand of
 | Administrator | All Editor actions plus manage CMS accounts, assign roles, deactivate/reactivate access and review account-change history. Does not grant GitHub or Cloudflare account privileges. |
 | Coach | Submit announcements and player spotlights for review; view own submissions and revise returned posts. Cannot publish or update field conditions, website content or photos. |
 | Editor | Review, return, publish, edit and archive posts; create live content; update field conditions; manage and publish website content and photos. |
-| Grounds | Post or clear the diamond report immediately. Cannot create or publish posts. |
+| Grounds | Post or clear all or selected diamond conditions immediately. Cannot create or publish posts. |
 
 For a real multi-account acceptance test, sign in with your own email in separate browser profiles (or separate devices) using Cloudflare's email PIN. In the [development dashboard](https://hmba-clubhouse-dev.humboldt-minor-baseball.workers.dev/admin/), verify the assigned role in the header. With fictional content only: have the Coach submit a notice; confirm it is absent from the homepage until the Editor approves it; return it for changes; have the Coach correct and resubmit it; have the Editor publish, verify it on the development homepage, then archive it. Have the Grounds volunteer post a clearly labeled sample field report, verify it on the development homepage, and clear it. Confirm that each role cannot perform actions outside its permissions. When removing a test volunteer, deactivate their CMS account and remove their Access authorization without changing other approved accounts.
 
@@ -53,6 +53,13 @@ Verify the result with the SELECT above, reload the dashboard, and use **Volunte
 
 ## Publishing workflow (Phase 2)
 
+### Individual diamond availability
+
+- In **Update diamonds**, select a status and choose **Apply to all** to prepare a common update. Override any individual diamond, or keep the others unchanged. Add an optional public note and publish the selected fields together. A field marked **Not posted** tells families to check with their coach; it is not a confirmation that a field is open.
+- Each status expires 24 hours after that individual field is updated. Changing one diamond does not extend the other fields. The homepage Diamond Report and Game day panel show each field and its update time. Mixed/unknown conditions never imply that every field is open.
+- Editors and Administrators maintain the list in **Website content → Ballparks → Diamond Report fields**. Start with Centennial Park Diamond 5, Bill Brecht North and South, and HCI Rally Cap fields. Add other City-listed diamonds after confirming their names; save and publish the roster. Correct a name by editing the existing record; for an entirely different field, remove the old record and add a new one. Newly added fields are unposted until updated. Directions remain in the separate Ballparks list.
+- Test in development with explicitly fictional updates: set all listed diamonds open, change one closed and another caution, check the homepage and Game day panel, clear all, and confirm Coach access is read-only. No new database migration is required; existing association-wide reports remain valid until expiration and are converted to individual entries on the first scoped update.
+
 - **Save draft** allows an incomplete new announcement or spotlight to be resumed from Drafts. Only its author can see or discard it. A saved revision of a returned post stays in Needs edits, with the previous review feedback available, until the author explicitly submits it again. Editing a live or scheduled post is an editorial action; the existing public version stays unchanged until the editor confirms the update from the preview.
 - **Return for edits** requires reviewer feedback, visible to the author and editors in the dashboard only. The public noticeboard and cards never receive drafts or comments. Spotlight permission must still be explicitly confirmed before submission/publishing.
 - **Schedule publication** is available to editors on new posts, approved submissions and posts that are still scheduled. Enter a Saskatchewan local date and time or leave it blank to publish now. An approved scheduled item becomes visible on homepage requests at/after that time; the last day to display ends at midnight SK time. No separate cron worker runs; visitors with a page already open may need to refresh. A live item cannot be postponed by editing its publication date.
@@ -86,7 +93,7 @@ Photo picker acceptance: with at least 13 synthetic local images, check paginati
 - [ ] Identify the person responsible for domain renewal and the person with access to DNS. Record where email and the current TeamLinkt website are hosted. Leave the existing DNS records in place.
 - [ ] Confirm a long-term HMBA contact address. Designate two individuals with separate administrator logins and MFA. Keep recovery details under board control.
 - [ ] Use an association-owned [Cloudflare account](https://dash.cloudflare.com/) and preferably a [GitHub organization](https://github.com/organizations/new) with a private repository. Check for existing accounts first. Keep credentials and recovery codes out of chat and source control.
-- [ ] Choose an editor, a backup editor, a coach and a grounds lead for testing. Agree on whether a single report covering all diamonds is sufficient. Decide who confirms and records permission for youth spotlights.
+- [ ] Choose an editor, a backup editor, a coach and a grounds lead for testing. Confirm the complete City diamond list and who receives field availability emails. Decide who confirms and records permission for youth spotlights.
 - [ ] Ask TeamLinkt for direct addresses for schedules, scores, locations and contact that remain valid if the main domain moves. Retain the existing registration directory. No registration API or payment setup is needed.
 
 ## Technical setup before inviting volunteers

@@ -1,3 +1,4 @@
+import { blankReport, diamondRows, isDiamondState, legacyDiamondReport, noDiamondNote, type DiamondLocation, type DiamondUpdate, type FieldReport } from './diamonds.ts'
 export type Role = 'Coach' | 'Editor' | 'Grounds'
 export type HistoryEvent = {
   at: string
@@ -27,10 +28,11 @@ export type Post = {
 export type Board = {
   revision: number
   posts: Post[]
-  field?: { state: string; message: string; updatedAt: string }
+  field?: FieldReport
+  diamondReports?: Record<string, FieldReport>
 }
 export type Change = {
-  action: 'saveDraft' | 'discardDraft' | 'saveLive' | 'submit' | 'publish' | 'return' | 'archive' | 'field'
+  action: 'saveDraft' | 'discardDraft' | 'saveLive' | 'submit' | 'publish' | 'return' | 'archive' | 'field' | 'diamonds'
   id?: string
   kind?: Post['kind']
   title?: string
@@ -41,6 +43,7 @@ export type Change = {
   feedback?: string
   state?: string
   message?: string
+  diamondUpdates?: DiamondUpdate[]
 }
 export const empty = (): Board => ({ revision: 0, posts: [] })
 function line(value: unknown, max: number, optional = false) {
@@ -102,7 +105,7 @@ export function viewBoard(board: Board, role: Role, owner?: string) {
       })),
   }
 }
-export function apply(board: Board, role: Role, c: Change, now = Date.now(), owner?: string): Board {
+export function apply(board: Board, role: Role, c: Change, now = Date.now(), owner?: string, roster: readonly DiamondLocation[] = []): Board {
   const next = structuredClone(board)
   next.revision++
   const at = new Date(now).toISOString()
@@ -110,11 +113,26 @@ export function apply(board: Board, role: Role, c: Change, now = Date.now(), own
     post.updatedAt = at
     post.history = [...(post.history ?? []), { at, role, actor: owner, label, ...extra }]
   }
-  if (c.action === 'field') {
+  if (c.action === 'field' || c.action === 'diamonds') {
     if (role !== 'Grounds' && role !== 'Editor') throw Error('Grounds or editor access required.')
-    if (!c.state || !['OPEN', 'CAUTION', 'CLOSED', 'UNPOSTED'].includes(c.state))
-      throw Error('Select a field status.')
-    next.field = { state: c.state, message: line(c.message, 150), updatedAt: at }
+    if (c.action === 'field' && !isDiamondState(c.state)) throw Error('Select a field status.')
+    const message = line(c.message, 150, true) || noDiamondNote
+    // Retain support for a legacy all-fields command; a scoped update always
+    // validates against the currently published field list, not client labels.
+    if (c.action === 'field' && !roster.length) {
+      next.field = { state: c.state as FieldReport['state'], message, updatedAt: at }
+      return next
+    }
+    const updates = c.action === 'field' ? roster.map(({id}) => ({id, state: c.state})) : c.diamondUpdates
+    if (!Array.isArray(updates) || !updates.length || updates.length > roster.length) throw Error('Choose at least one listed diamond.')
+    const allowed = new Set(roster.map(row => row.id)), seen = new Set<string>()
+    for (const update of updates) {
+      if (!update || !allowed.has(update.id) || seen.has(update.id) || !isDiamondState(update.state)) throw Error('Check the diamond selections and refresh the report.')
+      seen.add(update.id)
+    }
+    next.diamondReports = Object.fromEntries(roster.map(({id}) => [id, board.diamondReports === undefined ? board.field ?? blankReport() : board.diamondReports[id] ?? blankReport()]))
+    for (const update of updates) next.diamondReports[update.id] = { state: update.state as FieldReport['state'], message: update.state === 'UNPOSTED' ? blankReport().message : message, updatedAt: at }
+    next.field = legacyDiamondReport(diamondRows(next, roster, now), now)
     return next
   }
   if (role !== 'Coach' && role !== 'Editor') throw Error('Content access required.')
