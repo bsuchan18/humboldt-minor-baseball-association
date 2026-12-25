@@ -201,3 +201,23 @@ body:has(#game[open]){overflow:hidden}
  .banner{width:44%}
  .card-links{padding-bottom:10px}
 }
+
+/* Diamond report: status text never relies on colour alone. */
+.diamond-details { width:100%; flex:1 1 100%; order:5; border:0; }
+.diamond-details:last-child { border-bottom:0; }
+.diamond-details summary { min-height:44px; align-items:center; justify-content:space-between; padding:8px 0; font:700 13px var(--body); }
+.diamond-details summary::after { content:'+'; font-size:22px; line-height:1; }
+.diamond-details[open] summary::after { content:'−'; }
+.diamond-public-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin:0 0 12px; color:var(--navy); }
+.diamond-public-row { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:start; gap:5px 10px; background:var(--paper); border:1px solid var(--line); padding:12px 14px; font:12px/1.45 var(--body); overflow-wrap:anywhere; text-align:left; }
+.diamond-public-row strong { font-size:14px; display:block; }
+.diamond-public-row small { display:block; color:var(--muted); font-size:11px; }
+.diamond-public-note { grid-column:1/-1; color:var(--muted); }
+.diamond-public-badge { font-size:12px; font-weight:700; white-space:nowrap; display:inline-flex; align-items:center; gap:5px; }
+.diamond-public-badge .status-dot { margin:0; flex:none; }
+.diamond-public-badge.open { color:#19643c; }
+.diamond-public-badge.caution { color:#805500; }
+.diamond-public-badge.closed { color:#ad2637; }
+.diamond-public-badge.unposted { color:#536174; }
+#game-diamonds { grid-template-columns:1fr; margin:10px 0; }
+@media(max-width:650px) { .diamond-public-list { grid-template-columns:1fr; } .diamond-public-row { padding:10px; } }

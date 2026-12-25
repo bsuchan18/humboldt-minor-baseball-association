@@ -956,3 +956,29 @@ input[type='checkbox'] {
 @media(max-width:850px){.volunteer-table-head{display:none}.volunteer-person{grid-template-columns:minmax(0,1fr) auto;gap:7px 12px;padding:14px}.volunteer-person:first-of-type{border-top:0}.volunteer-identity{grid-column:1/-1}.volunteer-person-actions{grid-column:1/-1;border-top:1px solid var(--line);padding-top:8px}.volunteer-person-actions button{flex:1}.volunteer-main .cms-title>.primary{width:100%}.workspace-nav-admin button{flex:1 1 42%}}
 @media(max-width:560px){.volunteer-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.volunteer-filters label:first-child{grid-column:1/-1}.volunteer-role-grid{grid-template-columns:1fr}.volunteer-history li{display:grid;gap:5px}.volunteer-history li>div:last-child{text-align:left}.volunteer-dialog{padding:16px}.volunteer-dialog .buttons button{flex:1}}
 @media(max-width:390px){.administrator-header>div{gap:5px;flex-wrap:wrap;padding:5px 0}.administrator-header .brand{font-size:18px}.administrator-header .account{margin-left:0}.administrator-header .account select{max-width:135px}.volunteer-main .cms-title h1{font-size:28px}}
+
+/* Diamond conditions: a compact, readable field list and touch-friendly editor. */
+.MIXED { background:#fff1d6; color:#805000; }
+.diamond-counts { margin:6px 0 12px; font-size:13px; color:var(--muted); }
+.diamond-status-list { list-style:none; margin:0; padding:0; display:grid; gap:0; }
+.diamond-status-list li { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:start; gap:6px 10px; padding:12px 0; border-top:1px solid var(--line); }
+.diamond-name { min-width:0; display:grid; gap:3px; overflow-wrap:anywhere; }
+.diamond-name strong { font-size:14px; line-height:1.3; }
+.diamond-name small,.diamond-note small { font-size:12px; line-height:1.45; }
+.report .diamond-status-list .badge { margin:0; white-space:nowrap; }
+.diamond-note { grid-column:1/-1; display:grid; gap:4px; font-size:13px; color:var(--muted); overflow-wrap:anywhere; }
+.diamond-bulk { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:end; gap:10px; padding:14px; background:#edf4ff; border:1px solid #c9d9f1; border-radius:10px; margin:15px 0; }
+.diamond-bulk label,.diamond-edit-row label { margin:0; min-width:0; }
+.diamond-bulk select,.diamond-edit-row select { display:block; width:100%; min-height:44px; min-width:0; margin-top:5px; padding:9px 10px; background:white; color:var(--ink,#17294e); border:1px solid #b7c4d8; border-radius:8px; font-size:16px; }
+.diamond-bulk button { min-height:44px; }
+.diamond-edit-heading { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px; }
+.diamond-edit-heading .link { margin:0; min-height:44px; }
+.diamond-edit-row { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,160px); gap:10px; align-items:center; padding:12px 0; border-top:1px solid var(--line); }
+.diamond-edit-row .badge { width:fit-content; font-size:12px; padding:3px 8px; }
+.diamond-sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+@media(max-width:430px) {
+  .diamond-bulk { grid-template-columns:1fr; padding:12px; }
+  .diamond-edit-row { grid-template-columns:1fr; gap:5px; }
+  .diamond-edit-row select { margin-top:0; }
+  .diamond-status-list li { gap:6px; }
+}

@@ -125,3 +125,16 @@ test('currentFieldStatus expires stale timestamps (>24h) and keeps fresh status'
   }, now);
   assert.equal(missingTz.state, 'UNPOSTED');
 });
+
+test('individual status display expires independently and never describes mixed availability as all open',()=>{
+  const now=new Date('2026-05-15T18:00:00Z');
+  const rows=helpers.currentDiamondStatuses([
+    {name:'Sample A',park:'Park',state:'OPEN',message:'Dry',updatedAt:'2026-05-15T17:00:00Z'},
+    {name:'Sample B',park:'Park',state:'CLOSED',message:'Rain',updatedAt:'2026-05-15T15:00:00Z'},
+    {name:'Sample C',park:'Park',state:'OPEN',message:'Old report',updatedAt:'2026-05-14T18:00:00Z'},
+  ],now);
+  assert.deepEqual(rows.map(r=>r.state),['OPEN','CLOSED','UNPOSTED']);
+  assert.equal(helpers.diamondOverview(rows).label,'Mixed conditions');
+  assert.equal(helpers.diamondOverview(rows).message,'1 open · 1 closed · 1 not posted');
+  assert.equal(helpers.diamondOverview([rows[0]]).label,'All listed diamonds open');
+});

@@ -22,7 +22,7 @@ function FieldInput({field,value,update,media,onPhoto,onLibraryChange}:{field:Fi
  <input type={field.type==='date'?'date':['url','widget','registration'].includes(field.type??'')?'url':field.type==='phone'?'tel':'text'} maxLength={field.max} value={str} onChange={e=>update(e.target.value)}/>}
  {field.help&&<small>{field.help}</small>}</label>
 }
-function defaultItem(group:Group):ContentRecord{return Object.fromEntries(group.fields.map(f=>[f.key,f.type==='checkbox'?f.key==='card':f.type==='number'?f.optional?null:f.min??0:f.type==='select'&&!f.optional?f.choices?.[0]??'':'']))}
+function defaultItem(group:Group):ContentRecord{return {...Object.fromEntries(group.fields.map(f=>[f.key,f.type==='checkbox'?f.key==='card':f.type==='number'?f.optional?null:f.min??0:f.type==='select'&&!f.optional?f.choices?.[0]??'':''])),...(group.path==='diamondLocations'?{id:crypto.randomUUID()}:{})}}
 function itemTitle(item:ContentRecord,index:number,group:Group){return String(item.title||item.name||item.question||item.division||item.label||`${group.itemLabel??'Item'} ${index+1}`)}
 function GroupEditor({group,content,media,update,onLibraryChange}:{group:Group;content:SiteDocument;media:MediaItem[];update:(path:string,value:unknown)=>void;onLibraryChange:(items:MediaItem[])=>void}){
  const value=getPath(content,group.path)

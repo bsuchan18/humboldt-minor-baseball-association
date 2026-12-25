@@ -123,5 +123,21 @@ test('isolated D1: Editor photo upload, draft preview, publish, restore and remo
   // Content editor never reseeds or replaces the original seasons row / board.
   const source=await db.prepare('SELECT site FROM seasons WHERE year=2026').first();assert.equal(JSON.parse(source.site).season,2026)
   assert.equal((await request('/api/board','Coach')).status,200)
+  // Grounds can update only the published list, even when an editor has added
+  // another location in a private website draft.
+  const getBoard=async()=> (await request('/api/board','Grounds')).json()
+  const oldBoard=await getBoard(), oldRoster=oldBoard.diamondRoster
+  const allOpen={action:'diamonds',year:oldBoard.year,revision:oldBoard.revision,diamondUpdates:oldRoster.map(({id})=>({id,state:'OPEN'}))}
+  const opened=await (await request('/api/board','Grounds',allOpen)).json()
+  const website=await (await request('/api/website','Editor')).json(), rosterDraft=structuredClone(website.published)
+  rosterDraft.diamondLocations.push({id:'sample-extra-diamond',name:'Sample diamond',park:'Sample park'})
+  const draftRoster=await (await post({action:'save',revision:website.revision,content:rosterDraft})).json()
+  assert.equal((await getBoard()).diamondRoster.length,oldRoster.length)
+  assert.equal((await request('/api/board','Grounds',{...allOpen,revision:opened.revision,diamondUpdates:[{id:'sample-extra-diamond',state:'OPEN'}]})).status,400)
+  assert.equal((await post({action:'publish',revision:draftRoster.revision},'Administrator')).status,200)
+  assert.equal((await getBoard()).diamondRoster.length,oldRoster.length+1)
+  const publicRows=(await live()).diamondStatuses
+  assert.equal(publicRows.at(-1).state,'UNPOSTED')
+  assert.ok(publicRows.slice(0,-1).every(row=>row.state==='OPEN'))
  }finally{await mf.dispose()}
 })

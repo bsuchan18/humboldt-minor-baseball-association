@@ -4,13 +4,15 @@ import { apply, empty, expired, postStage as status, scheduleTime, skMinute, vie
 import { Icon, Park } from './Art'
 import { WebsiteAdmin, MediaAdmin } from './WebsiteAdmin'
 import { VolunteerAdmin } from './VolunteerAdmin'
+import { DiamondEditor, DiamondStatusList } from './DiamondReport'
+import { defaultDiamonds, diamondRows, summarizeDiamonds, type DiamondLocation } from '../src/diamonds'
 import { contentRole, volunteerRoles, type VolunteerRole } from '../src/volunteerRoles'
 import './style.css'
 
 const demo = import.meta.env.MODE === 'demo'
 let memory = empty()
 type Item = Post & { mine?: boolean }
-type View = Omit<Board, 'posts'> & { posts: Item[]; year: number; guideYear?: number }
+type View = Omit<Board, 'posts'> & { posts: Item[]; year: number; guideYear?: number; diamondRoster: DiamondLocation[] }
 type Screen = 'write' | 'preview' | 'report' | 'read' | 'archive' | 'feedback' | 'discard'
 const kinds = { Notice: 'Announcement', Spotlight: 'Player spotlight' }
 const stages = {
@@ -50,8 +52,8 @@ const scheduleProblem = (date: string | undefined, expires: string | undefined, 
     : expires && date.slice(0, 10) > expires ? 'Publication must be on or before the last day to display.' : ''
 async function request(role: Role, board?: View, change?: Change): Promise<View> {
   if (demo) {
-    if (change) memory = apply(memory, role, change)
-    return { ...viewBoard(memory, role), year: 2026 }
+    if (change) memory = apply(memory, role, change, Date.now(), undefined, defaultDiamonds)
+    return { ...viewBoard(memory, role), year: 2026, diamondRoster: [...defaultDiamonds] }
   }
   const res = await fetch('/api/board', {
     method: change ? 'POST' : 'GET',
@@ -116,16 +118,14 @@ function Dashboard({ role, local }: { role: Role; local: boolean }) {
   const [dirty, setDirty] = useState(false)
   const [feedback, setFeedback] = useState('')
   const [reviewSchedule, setReviewSchedule] = useState('')
-  const [state, setState] = useState('')
-  const [note, setNote] = useState('')
   const [now, tick] = useState(Date.now)
   const editor = role === 'Editor',
     writer = role !== 'Grounds',
     grounds = role !== 'Coach'
   const posts = board?.posts ?? []
   const field = board?.field
-  const current = field && field.state !== 'UNPOSTED' && now - Date.parse(field.updatedAt) < 86400000 ? field : undefined
-  const code = current?.state ?? 'UNPOSTED'
+  const diamonds = diamondRows(board??empty(), board?.diamondRoster??[], now)
+  const diamondSummary = summarizeDiamonds(diamonds)
   const spotlight = draft.kind === 'Spotlight'
   const max = spotlight ? 180 : 300
   const canSaveDraft = !selected || selected.stage === 'Draft' || selected.stage === 'Returned'
@@ -141,7 +141,8 @@ function Dashboard({ role, local }: { role: Role; local: boolean }) {
   const changes = sorted.flatMap(p => p.history?.length
     ? p.history.map(event => ({ at: event.at, title: shownTitle(p), label: event.label }))
     : p.updatedAt ? [{ at: p.updatedAt, title: shownTitle(p), label: stages[status(p, now)] }] : [])
-  if (field) changes.push({ at: field.updatedAt, title: 'Diamond report', label: reports[field.state] })
+  const latestDiamondUpdate = board?.diamondReports ? Object.values(board.diamondReports).map(row=>row.updatedAt).filter(Boolean).sort().at(-1) : field?.updatedAt
+  if (latestDiamondUpdate) changes.push({ at: latestDiamondUpdate, title: 'Diamond report', label: diamondSummary.state==='MIXED'?'Individual statuses':reports[diamondSummary.state] })
   const activity = changes.sort((a, b) => b.at.localeCompare(a.at)).slice(0, 3)
   async function load() {
     setBusy(true)
@@ -164,7 +165,7 @@ function Dashboard({ role, local }: { role: Role; local: boolean }) {
   // Keep review and returned-post counts current without interrupting an open
   // editor or replacing an in-flight save. No email service or paid cron.
   useEffect(() => {
-    if (demo || !board || screen || busy || !writer) return
+    if (demo || !board || screen || busy) return
     let active = true
     let pending = false
     const poll = async () => {
@@ -242,6 +243,7 @@ function Dashboard({ role, local }: { role: Role; local: boolean }) {
       setMsg(
         {
           field: 'Diamond report updated.',
+          diamonds: 'Diamond report published.',
           saveDraft: 'Draft saved. You can continue editing it later.',
           discardDraft: 'Private draft discarded.',
           submit: 'Sent for editor review.',
@@ -251,10 +253,8 @@ function Dashboard({ role, local }: { role: Role; local: boolean }) {
           archive: 'Post archived and removed from the site.',
         }[change.action],
       )
-      if (change.action === 'field') {
-        setState('')
-        setNote('')
-      } else if (change.action === 'saveDraft') setFilter(selected?.stage === 'Returned' ? 'Returned' : 'Draft')
+      if (change.action === 'field' || change.action === 'diamonds') { /* retain the current post filter */ }
+      else if (change.action === 'saveDraft') setFilter(selected?.stage === 'Returned' ? 'Returned' : 'Draft')
       else if (change.action === 'discardDraft') setFilter('Draft')
       else if (change.action === 'submit') setFilter('Review')
       else if (change.action === 'return') setFilter('Returned')
@@ -452,12 +452,11 @@ function Dashboard({ role, local }: { role: Role; local: boolean }) {
                 <h2>Diamond report</h2>
                 <Icon name="field" />
               </div>
-              <div className={'badge ' + code}>
+              <div className={'badge ' + diamondSummary.state}>
                 <i />
-                {reports[code]}
+                {diamondSummary.state==='MIXED'?'Mixed conditions':reports[diamondSummary.state]}
               </div>
-              <p>{current?.message ?? 'No current update for HMBA diamonds.'}</p>
-              {current && <small>Updated {stamp(current.updatedAt)} · SK time</small>}
+              <DiamondStatusList rows={diamonds}/>
               {grounds && (
                 <button className="outline" disabled={busy} onClick={() => open('report')}>
                   <Icon name="edit" />
@@ -583,50 +582,7 @@ function Dashboard({ role, local }: { role: Role; local: boolean }) {
               </div>
             </form>
           )}
-          {screen === 'report' && (
-            <form
-              onSubmit={(e) => {
-                e.preventDefault()
-                save({ action: 'field', state, message: state === 'UNPOSTED' ? 'Check with your coach before heading out.' : note })
-              }}
-            >
-              <p>Applies to all HMBA diamonds. Families see this immediately for 24 hours.</p>
-              <div className="choices">
-                {Object.entries(reports).map(([key, label]) => (
-                  <button
-                    type="button"
-                    key={key}
-                    aria-pressed={state === key}
-                    onClick={() => setState(key)}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-              {state === 'UNPOSTED' ? <p>Clearing the report asks families to check with their coach.</p> : <>
-              <label>
-                Message to families
-                <textarea
-                  rows={3}
-                  required
-                  maxLength={150}
-                  placeholder="e.g. Fields are wet. Check with your coach before leaving."
-                  value={note}
-                  onChange={(e) => setNote(e.target.value)}
-                />
-              </label>
-              <small>{note.length} / 150 characters</small>
-              </>}
-              <div className="buttons">
-                <button type="button" onClick={close}>
-                  Cancel
-                </button>
-                <button className="primary" disabled={!state || (state !== 'UNPOSTED' && !note.trim())}>
-                  {state === 'UNPOSTED' ? 'Clear report' : 'Update report'}
-                </button>
-              </div>
-            </form>
-          )}
+          {screen === 'report' && <DiamondEditor rows={diamonds} save={(diamondUpdates,message)=>void save({action:'diamonds',diamondUpdates,message})} close={()=>void close()}/>}
           {screen === 'preview' && (
             <>
               <Preview post={draft} />

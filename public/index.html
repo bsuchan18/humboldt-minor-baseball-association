@@ -77,6 +77,10 @@
         <span id="field-status"><span class="status-dot"></span> Status not posted</span>
         <span id="field-note">Check with your coach before heading out.</span>
         <a href="#ballparks" data-section="ballparks">Find a diamond ↗</a>
+        <details id="diamond-details" class="diamond-details" hidden>
+          <summary>Individual diamond availability</summary>
+          <div id="diamond-status-list" class="diamond-public-list"></div>
+        </details>
       </div>
     </div>
 
@@ -360,7 +364,7 @@
           </svg></div>
     </div>
     <div class="game-body">
-      <div data-section="diamondReport"><strong id="game-status"></strong><p id="game-note"></p></div>
+      <div data-section="diamondReport"><strong id="game-status"></strong><p id="game-note"></p><div id="game-diamonds" class="diamond-public-list"></div></div>
       <div class="game-links" data-section="operationsDesk">
         <a data-link="schedule" target="_blank" rel="noopener">Schedule ↗</a>
         <a data-link="standings" target="_blank" rel="noopener">Scores ↗</a>

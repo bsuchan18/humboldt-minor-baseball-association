@@ -31,10 +31,23 @@ function currentFieldStatus(status, now = new Date()) {
   const updated = new Date(status.updatedAt);
   const age = now.getTime() - updated.getTime();
   const timed = /(?:Z|[+-]\d{2}:\d{2})$/.test(status.updatedAt || '');
-  if (!['OPEN', 'CAUTION', 'CLOSED'].includes(status.state) || !timed || !Number.isFinite(age) || age < 0 || age > 24 * 60 * 60 * 1000) {
+  if (!['OPEN', 'CAUTION', 'CLOSED'].includes(status.state) || !timed || !Number.isFinite(age) || age < 0 || age >= 24 * 60 * 60 * 1000) {
     return { state: 'UNPOSTED', message: 'Check with your coach before heading out.' };
   }
   return { state: status.state, message: status.message, updatedAt: updated };
+}
+
+const diamondLabels = { OPEN:'Open', CAUTION:'Caution', CLOSED:'Closed', UNPOSTED:'Not posted' };
+function currentDiamondStatuses(statuses, now = new Date()) {
+  return Array.isArray(statuses) ? statuses.map(row => ({name: row.name, park: row.park, ...currentFieldStatus(row, now)})) : [];
+}
+function diamondOverview(rows) {
+  const counts = {OPEN:0, CAUTION:0, CLOSED:0, UNPOSTED:0};
+  for (const row of rows) counts[row.state]++;
+  const active = Object.keys(counts).filter(key => counts[key]);
+  const state = active.length > 1 ? 'MIXED' : active[0] || 'UNPOSTED';
+  const label = state === 'MIXED' ? 'Mixed conditions' : state === 'UNPOSTED' ? 'Status not posted' : 'All listed diamonds ' + diamondLabels[state].toLowerCase();
+  return { state, label, message: active.map(key => `${counts[key]} ${diamondLabels[key].toLowerCase()}`).join(' · ') };
 }
 
 function rolloverSeason(config, nextSeason) {
@@ -103,6 +116,8 @@ const HMBA_HELPERS = {
   safeWidget,
   safeAssetPath,
   currentFieldStatus,
+  currentDiamondStatuses,
+  diamondOverview,
   rolloverSeason,
   slugifyFilename,
   validateSiteData
@@ -260,6 +275,25 @@ if (typeof document !== 'undefined' && document.getElementById('division-form'))
     }
 
     function renderStatus() {
+      const rows = currentDiamondStatuses(config.diamondStatuses);
+      if (rows.length) {
+        const summary = diamondOverview(rows);
+        const dot = summary.state === 'MIXED' ? 'caution' : summary.state.toLowerCase();
+        const label = summary.label;
+        const notes = [...new Set(rows.filter(row => row.state !== 'UNPOSTED').map(row => row.message).filter(Boolean))];
+        const note = `${summary.message}. ${notes.length === 1 ? notes[0] : 'Check with your coach before heading out.'}`;
+        $('field-status').innerHTML = `<span class="status-dot ${dot}"></span>${esc(label)}`;
+        $('field-note').textContent = note;
+        $('game-status').textContent = 'Diamond report · ' + label;
+        $('game-note').textContent = note;
+        const list = rows.map(row => `<div class="diamond-public-row"><div><strong>${esc(row.name)}</strong>${row.park ? `<small>${esc(row.park)}</small>` : ''}</div><span class="diamond-public-badge ${row.state.toLowerCase()}"><span class="status-dot ${row.state.toLowerCase()}"></span>${esc(diamondLabels[row.state])}</span>${row.state !== 'UNPOSTED' ? `<div class="diamond-public-note">${esc(row.message)}<small>Updated ${esc(row.updatedAt.toLocaleString('en-CA',{timeZone:'America/Regina',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))} SK time</small></div>` : ''}</div>`).join('');
+        $('diamond-details').hidden = false;
+        $('diamond-status-list').innerHTML = list;
+        $('game-diamonds').innerHTML = list;
+        return;
+      }
+      $('diamond-details').hidden = true;
+      $('game-diamonds').replaceChildren();
       const status = currentFieldStatus(config.fieldStatus || {});
       const label = status.state === 'UNPOSTED' ? 'Status not posted' : status.state;
       $('field-status').innerHTML = `<span class="status-dot ${status.state.toLowerCase()}"></span>${esc(label)}`;
@@ -272,9 +306,26 @@ if (typeof document !== 'undefined' && document.getElementById('division-form'))
     }
     initGameDay(config);
     renderStatus();
-    setInterval(renderStatus, 60000);
+    let refreshingDiamonds = false;
+    async function refreshDiamondStatus() {
+      renderStatus();
+      if (refreshingDiamonds || document.hidden) return;
+      refreshingDiamonds = true;
+      try {
+        const res = await fetch('content/site-data.json', {cache:'no-store'});
+        if (!res.ok) return;
+        const latest = await res.json();
+        if (Array.isArray(latest.diamondStatuses)) {
+          config.diamondStatuses = latest.diamondStatuses;
+          config.fieldStatus = latest.fieldStatus;
+          renderStatus();
+        }
+      } catch { /* Existing timestamps still expire when the connection is unavailable. */ }
+      finally { refreshingDiamonds = false; }
+    }
+    setInterval(refreshDiamondStatus, 60000);
     document.addEventListener('visibilitychange', () => {
-      if (!document.hidden) renderStatus();
+      if (!document.hidden) void refreshDiamondStatus();
     });
 
     $('bulletins').innerHTML = (config.bulletins || []).map(b =>

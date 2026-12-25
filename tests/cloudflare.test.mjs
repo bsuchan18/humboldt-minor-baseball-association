@@ -109,5 +109,25 @@ test('Cloudflare D1, R2 and the registrar Worker',async()=>{
   assert.equal(immediate.posts.find(p=>p.id===privateId).publishAt,undefined)
   assert.equal((await live()).bulletins.find(p=>p.title===privateDraft.title).text,'Sample practice only.')
   assert.deepEqual(immediate.posts.find(p=>p.id===privateId).history.map(e=>e.label),['Draft saved','Submitted for review','Publication scheduled','Published'])
+  // A City email can contain different conditions in one batch. Only listed
+  // diamonds change, and the public summary never implies every field is open.
+  const before=await get('Grounds')
+  assert.equal(before.diamondRoster.length,4)
+  const [a,b,c,d]=before.diamondRoster
+  const change={action:'diamonds',revision:before.revision,diamondUpdates:[{id:a.id,state:'OPEN'},{id:b.id,state:'CLOSED'},{id:c.id,state:'CAUTION'}],message:'Sample City email'}
+  assert.equal((await send('Coach',change)).status,400)
+  assert.equal((await send('Grounds',{...change,diamondUpdates:[{id:'unknown-field',state:'OPEN'}]})).status,400)
+  const mixed=await (await send('Grounds',change)).json()
+  assert.equal(mixed.revision,before.revision+1)
+  let fieldSite=await live()
+  assert.deepEqual(fieldSite.diamondStatuses.map(row=>row.state),['OPEN','CLOSED','CAUTION','UNPOSTED'])
+  assert.equal(fieldSite.fieldStatus.state,'UNPOSTED')
+  assert.equal((await send('Grounds',change)).status,409)
+  const allOpen={action:'diamonds',revision:mixed.revision,diamondUpdates:before.diamondRoster.map(row=>({id:row.id,state:'OPEN'})),message:'Sample reopening'}
+  const opened=await (await send('Editor',allOpen)).json()
+  assert.equal((await live()).fieldStatus.state,'OPEN')
+  assert.equal((await send('Grounds',{action:'diamonds',revision:opened.revision,diamondUpdates:[{id:d.id,state:'UNPOSTED'}]})).status,200)
+  fieldSite=await live()
+  assert.deepEqual(fieldSite.diamondStatuses.map(row=>row.state),['OPEN','OPEN','OPEN','UNPOSTED'])
  }finally{await mf.dispose()}
 })

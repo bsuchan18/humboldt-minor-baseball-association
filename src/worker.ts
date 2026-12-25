@@ -6,6 +6,7 @@ import {seasons,publishing} from './schema.ts'
 import {loadWebsite,websiteApi,mediaApi,servePhoto,renderSiteHtml} from './website.ts'
 import {contentRole,isVolunteerRole} from './volunteerRoles.ts'
 import {volunteerApi} from './volunteers.ts'
+import {diamondRows, legacyDiamondReport, validateDiamondRoster} from './diamonds.ts'
 
 type Env = AccessEnv & {MEDIA?:R2Bucket; ASSETS:Fetcher; LOCAL_ADMIN?:string}
 const json=(body:unknown,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'no-store'}})
@@ -44,7 +45,8 @@ export default {
       const content=await loadWebsite(env.DB,current.season.year,current.season.site)
       const site=(preview?(content.draft??content.published):content.published) as {bulletins:unknown[],fieldStatus:unknown}
       const live=publicContent(current.board)
-      return json({...site,bulletins:[...live.notices,...site.bulletins],spotlights:live.cards,fieldStatus:live.field??site.fieldStatus})
+      const rows=diamondRows(current.board,validateDiamondRoster(content.published.diamondLocations))
+      return json({...site,bulletins:[...live.notices,...site.bulletins],spotlights:live.cards,fieldStatus:legacyDiamondReport(rows),diamondStatuses:rows})
     }
     if(path==='/api/media')return mediaApi(req,env.DB,role)
     if(path==='/api/website'&&role!=='Editor')return json({error:'Only editors can manage website content.'},403)
@@ -77,8 +79,9 @@ export default {
     const {season,board}=current
     const year=season.year
     if(role!=='Coach'&&role!=='Editor'&&role!=='Grounds')return json({error:'Select a preview role'},403)
-    const guideYear=Number((await loadWebsite(env.DB,year,season.site)).published.season)
-    const view=(b:Board)=>({...viewBoard(b,role,user?.id),year,guideYear})
+    const published=(await loadWebsite(env.DB,year,season.site)).published
+    const guideYear=Number(published.season), roster=validateDiamondRoster(published.diamondLocations)
+    const view=(b:Board)=>({...viewBoard(b,role,user?.id),year,guideYear,diamondRoster:roster})
     if(req.method==='GET')return json(view(board))
     if(req.method!=='POST'||req.headers.get('Origin')!==url.origin||req.headers.get('Content-Type')!=='application/json')return json({error:'Request denied'},403)
     const raw=await req.text()
@@ -87,7 +90,7 @@ export default {
     try{
       const command=JSON.parse(raw) as Change & {year:number,revision:number}
       if(command.year!==year||command.revision!==board.revision)return json({error:'Content changed. Reload before saving.'},409)
-      next=apply(board,role,command,Date.now(),user?.id)
+      next=apply(board,role,command,Date.now(),user?.id,roster)
     }catch(e){return json({error:e instanceof Error?e.message:'Invalid update'},400)}
     const result=await db.insert(publishing).values({year,revision:next.revision,content:next})
       .onConflictDoUpdate({target:publishing.year,set:{revision:next.revision,content:next},setWhere:eq(publishing.revision,board.revision)}).returning({year:publishing.year})
