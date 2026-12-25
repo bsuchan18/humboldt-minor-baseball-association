@@ -3,6 +3,8 @@ import { createRoot } from 'react-dom/client'
 import { apply, empty, expired, postStage as status, scheduleTime, skMinute, viewBoard, type Board, type Change, type Post, type Role } from '../src/publishing'
 import { Icon, Park } from './Art'
 import { WebsiteAdmin, MediaAdmin } from './WebsiteAdmin'
+import { VolunteerAdmin } from './VolunteerAdmin'
+import { contentRole, volunteerRoles, type VolunteerRole } from '../src/volunteerRoles'
 import './style.css'
 
 const demo = import.meta.env.MODE === 'demo'
@@ -775,11 +777,12 @@ function Preview({ post }: { post: Change | Post }) {
     </> : <article className="notice-preview"><small>HMBA NEWS</small><h3>{title}</h3><p>{message}</p></article>}
   </section>
 }
-function App({ initial, local }: { initial: Role; local: boolean }) {
+function App({ initial, local }: { initial: VolunteerRole; local: boolean }) {
   const [role, setRole] = useState(initial)
-  const [workspace, setWorkspace] = useState<'posts'|'website'|'media'>('posts')
+  const [workspace, setWorkspace] = useState<'posts'|'website'|'media'|'volunteers'>('posts')
   const [workspaceDirty, setWorkspaceDirty] = useState(false)
-  const navigate = (value: 'posts'|'website'|'media') => {
+  const editor=contentRole(role)==='Editor'
+  const navigate = (value: 'posts'|'website'|'media'|'volunteers') => {
     if (value === workspace) return
     if (workspaceDirty && !confirm('Leave this workspace and discard unsaved changes?')) return
     setWorkspaceDirty(false)
@@ -787,7 +790,7 @@ function App({ initial, local }: { initial: Role; local: boolean }) {
   }
   return (
     <>
-      <header>
+      <header className={role==='Administrator'?'administrator-header':undefined}>
         <div>
           <img src="/assets/HMBA_Logo_white.png" alt="" width="54" />
           <div className="brand">
@@ -805,10 +808,10 @@ function App({ initial, local }: { initial: Role; local: boolean }) {
                 value={role}
                 onChange={(e) => {
                   if(workspaceDirty&&!confirm('Switch roles and discard unsaved changes?'))return
-                  setWorkspace('posts');setWorkspaceDirty(false);setRole(e.target.value as Role)
+                  setWorkspace('posts');setWorkspaceDirty(false);setRole(e.target.value as VolunteerRole)
                 }}
               >
-                {['Editor', 'Coach', 'Grounds'].map((r) => (
+                {(demo?['Editor','Coach','Grounds']:volunteerRoles).map((r) => (
                   <option key={r}>{r}</option>
                 ))}
               </select>
@@ -821,12 +824,13 @@ function App({ initial, local }: { initial: Role; local: boolean }) {
           )}
         </div>
       </header>
-      {role==='Editor'&&!demo&&<nav className="workspace-nav" aria-label="Volunteer workspaces">
+      {editor&&!demo&&<nav className={'workspace-nav'+(role==='Administrator'?' workspace-nav-admin':'')} aria-label="Volunteer workspaces">
         <button aria-current={workspace==='posts'?'page':undefined} onClick={()=>navigate('posts')}>Publishing desk</button>
         <button aria-current={workspace==='website'?'page':undefined} onClick={()=>navigate('website')}>Website content</button>
         <button aria-current={workspace==='media'?'page':undefined} onClick={()=>navigate('media')}>Photo library</button>
+        {role==='Administrator'&&<button aria-current={workspace==='volunteers'?'page':undefined} onClick={()=>navigate('volunteers')}>Volunteers</button>}
       </nav>}
-      {role==='Editor'&&workspace==='website'&&!demo?<WebsiteAdmin onDirty={setWorkspaceDirty}/>:role==='Editor'&&workspace==='media'&&!demo?<MediaAdmin onDirty={setWorkspaceDirty}/>:<Dashboard key={role} role={role} local={local} />}
+      {role==='Administrator'&&workspace==='volunteers'&&!demo?<VolunteerAdmin local={local} onDirty={setWorkspaceDirty}/>:editor&&workspace==='website'&&!demo?<WebsiteAdmin onDirty={setWorkspaceDirty}/>:editor&&workspace==='media'&&!demo?<MediaAdmin onDirty={setWorkspaceDirty}/>:<Dashboard key={role} role={contentRole(role)} local={local} />}
     </>
   )
 }
@@ -836,7 +840,7 @@ else
   fetch('/api/me')
     .then(async (r) => {
       if (!r.ok) throw Error()
-      const me = (await r.json()) as { role?: Role; local: boolean }
+      const me = (await r.json()) as { role?: VolunteerRole; local: boolean }
       root.render(<App initial={me.role ?? 'Editor'} local={me.local} />)
     })
     .catch(() => root.render(<main>Sign in with an approved HMBA account and reload.</main>))

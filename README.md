@@ -31,7 +31,7 @@ Rally Cap, 11U and 13U share one [TeamLinkt registration directory](https://app.
 ## Architecture and limits
 
 - React, TypeScript and Vite power the volunteer dashboard. The public HTML, CSS and JS retain the existing design; the Worker supplies content, rewritten page copy and published photos.
-- Website content has a saved draft, published version and one restorable previous version. Editors manage routine site content and photos; the design, navigation structure, permissions, deployment and creation of new season database partitions remain technical administration.
+- Website content has a saved draft, published version and one restorable previous version. Editors manage routine site content and photos. Administrators manage CMS accounts and roles in Volunteers, with an access-change history; Cloudflare sign-in approval is separate. The design, navigation structure, deployment and creation of new season database partitions remain technical administration. See [the one-time Administrator setup](SETUP.md#volunteer-administration-phase-4).
 - The photo library stores up to 500 resized WebP images (300,000 bytes each, roughly 150 MB total payload) in the existing D1 database. No new R2 service or payment setup is needed for this library. Monitor actual D1 usage, including database overhead, earlier data and request limits. Bundled starter assets are read-only.
 - src/schema.ts defines the Drizzle schema. Generate SQL with npx drizzle-kit generate and apply locally with npm run migrate. The .wrangler directory contains local state. Deleting it loses changes.
 - Run npm run check and npm test. Tests use Node's runner and isolated Miniflare D1 and R2 resources. Rebuild after UI edits.

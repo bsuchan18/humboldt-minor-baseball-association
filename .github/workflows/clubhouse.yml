@@ -68,6 +68,7 @@ jobs:
           # The new tables are additive, idempotent and must exist before the new Worker serves requests.
           ./node_modules/.bin/wrangler d1 execute hmba-dev --remote --config wrangler.dev.toml --file=migrations/0002_website_content.sql --yes
           ./node_modules/.bin/wrangler d1 execute hmba-dev --remote --config wrangler.dev.toml --file=migrations/0003_media_tags.sql --yes
+          ./node_modules/.bin/wrangler d1 execute hmba-dev --remote --config wrangler.dev.toml --file=migrations/0004_volunteer_administration.sql --yes
           # Deploy code only. The account manages the workers.dev route.
           wrangler=./node_modules/.bin/wrangler
           output=$(mktemp)
