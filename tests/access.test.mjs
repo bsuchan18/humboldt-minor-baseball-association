@@ -21,7 +21,7 @@ test('approved identity receives only the role assigned in D1',async t=>{
     return Response.json({keys:[{...jwk,kid:'fixture',alg:'RS256'}]})
   })
   const roles=new Map([['coach@example.org','Coach'],['editor@example.org','Editor'],['grounds@example.org','Grounds'],['admin@example.org','Administrator']])
-  const DB={prepare:sql=>({bind:email=>({first:async()=>{assert.match(sql,/volunteer_accounts WHERE email=\? AND active=1/);return roles.has(email)?{role:roles.get(email)}:null}})})}
+  const DB={prepare:sql=>({bind:email=>({first:async()=>{assert.match(sql,/volunteer_accounts WHERE email=\? AND active=1/);return roles.has(email)?{role:roles.get(email),name:'Test volunteer',revision:0}:null}})})}
   const env={DB,ACCESS_ISSUER:issuer,ACCESS_AUD:audience}
   for(const [email,aud,role,spoof,status] of [
     ['coach@example.org',audience,'Coach','Editor',200],
@@ -34,7 +34,7 @@ test('approved identity receives only the role assigned in D1',async t=>{
     const signed=await new SignJWT({email}).setProtectedHeader({alg:'RS256',kid:'fixture'}).setSubject(email.split('@')[0]+'-id').setIssuer(issuer).setAudience(aud).setExpirationTime('5m').sign(privateKey)
     const res=await worker.fetch(new Request(host+'/api/me',{headers:{'Cf-Access-Jwt-Assertion':signed,'X-Demo-Role':spoof}}),env)
     assert.equal(res.status,status)
-    if(status===200){assert.deepEqual(await res.json(),{role,local:false});if(role!=='Administrator')assert.equal((await worker.fetch(new Request(host+'/api/volunteers',{headers:{'Cf-Access-Jwt-Assertion':signed,'X-Demo-Role':'Administrator'}}),env)).status,403);if(role!=='Editor'&&role!=='Administrator'){for(const path of ['/api/website','/api/media'])assert.equal((await worker.fetch(new Request(host+path,{headers:{'Cf-Access-Jwt-Assertion':signed,'X-Demo-Role':'Editor'}}),env)).status,403)}}
+    if(status===200){assert.deepEqual(await res.json(),{role,local:false,name:'Test volunteer',email,revision:0});assert.match(res.headers.get('cache-control'),/no-store/);if(role!=='Administrator')assert.equal((await worker.fetch(new Request(host+'/api/volunteers',{headers:{'Cf-Access-Jwt-Assertion':signed,'X-Demo-Role':'Administrator'}}),env)).status,403);if(role!=='Editor'&&role!=='Administrator'){for(const path of ['/api/website','/api/media'])assert.equal((await worker.fetch(new Request(host+path,{headers:{'Cf-Access-Jwt-Assertion':signed,'X-Demo-Role':'Editor'}}),env)).status,403)}}
   }
 })
 test('returned content is restricted to the original contributor',()=>{

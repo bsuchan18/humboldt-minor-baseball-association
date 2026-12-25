@@ -5,7 +5,7 @@ import {desc,eq} from 'drizzle-orm'
 import {seasons,publishing} from './schema.ts'
 import {loadWebsite,websiteApi,mediaApi,servePhoto,renderSiteHtml} from './website.ts'
 import {contentRole,isVolunteerRole} from './volunteerRoles.ts'
-import {volunteerApi} from './volunteers.ts'
+import {profileApi,volunteerApi} from './volunteers.ts'
 import {diamondRows, legacyDiamondReport, validateDiamondRoster} from './diamonds.ts'
 
 type Env = AccessEnv & {MEDIA?:R2Bucket; ASSETS:Fetcher; LOCAL_ADMIN?:string}
@@ -17,7 +17,7 @@ export default {
     const user=local?null:await volunteer(req,env)
     // All requests on the development hostname, including static files, are private.
     if(!local&&!user)return new Response('HMBA development site. Volunteer access required.',{status:403,headers:{'Cache-Control':'no-store'}})
-    if(path==='/api/me')return json({role:user?.role,local})
+    if(path==='/api/me')return profileApi(req,env.DB,user,local)
     const db=drizzle(env.DB)
     const requestedRole=req.headers.get('X-Demo-Role')
     const assignedRole=user?.role??(local&&isVolunteerRole(requestedRole)?requestedRole:null)

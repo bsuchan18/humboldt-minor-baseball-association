@@ -48,8 +48,27 @@ Verify the result with the SELECT above, reload the dashboard, and use **Volunte
 - Add the person's exact approved email, optional display name and role. The email is normalized and duplicate addresses are rejected. There is no automatic invitation or Cloudflare policy update; the Cloudflare account owner must authorize the same address on the appropriate Access application. An account here alone cannot sign in.
 - Use Edit to change someone's role or display name. Email changes require a new account and deactivation of the old account. Role changes take effect on the next authenticated request. A changed publishing role can affect access to private drafts tied to the old role; complete or hand off existing work first. Administrators use Editor permissions for publishing and therefore retain their existing editor drafts.
 - Deactivate to remove CMS access even for a previously issued Access token. Reactivate restores the selected CMS role. Account records and content remain; do not delete history. Remove a departing person's separate Cloudflare Access authorization as well.
-- An Administrator cannot change or deactivate their own account; a different active Administrator is required. The server revalidates permissions, rejects stale edits and logs successful account changes atomically. Access history displays the latest 50 recorded actions, not a full website-content audit. Existing imported accounts do not have invented history.
+- An Administrator cannot change their own role or deactivate their own account; a different active Administrator is required. Any active volunteer may edit only their own display name in **My profile**. The server revalidates permissions, rejects stale edits and logs successful account changes atomically. Access history displays the latest 50 recorded actions, not a full website-content audit. Existing imported accounts do not have invented history.
 - Test with approved separate accounts: create a fictional account in local preview; search/filter, change role, deactivate and reactivate it; refresh and inspect history. On development, verify the actual new role after sign-in and confirm a deactivated test account receives a denial even with an existing session, then restore only the intended permissions. Check that Editor, Coach and Grounds cannot access the directory, including by requesting `/api/volunteers` directly.
+
+## Volunteer experience
+
+- The header shows the authenticated volunteer's display name (or their sign-in email if no name has been entered) and assigned role. Open the account menu to access **My profile**, **Volunteer help**, the website and **Sign out**. On mobile the help and website links are inside that menu.
+- **My profile** updates the logged-in volunteer's display name only. Email, role and account status are read-only. Names remain in the private CMS and are not published. The update is recorded in the access history. The local role selector uses fictional profiles and temporary display-name changes; this is not a login method.
+- **Volunteer help** contains searchable, role-appropriate instructions for publishing, review, website/photos, diamond reporting, volunteer management and sign-in. It uses no external service or paid plan. Contact an HMBA administrator for access or unresolved issues; never share a sign-in PIN.
+- Acceptance test: sign in under each approved role in separate sessions, verify the displayed identity, edit the display name, reload, and confirm it persisted. Confirm email and role cannot be changed in the profile; verify a stale edit is rejected, the account history records profile updates, and the help topics match the signed-in role. Check the menu on a phone and sign out from a test session.
+
+### Cloudflare Access login branding (Zero Trust Free)
+
+The actual sign-in screen is owned by Cloudflare Access, not the Worker. In the dedicated **Humboldt Minor Baseball** account, open **Zero Trust > Reusable components > Custom pages > Access login page > Manage**. Keep the existing policies, email PIN identity provider, team domain, issuer and audience unchanged. The basic free branding settings saved for development are:
+
+- Organization: Humboldt Minor Baseball
+- Logo URL: `https://raw.githubusercontent.com/bsuchan18/humboldt-minor-baseball-association/main/assets/HMBA_Logo_white.png`
+- Header: Welcome to the Dodgers Clubhouse
+- Message: Volunteer sign-in only. Enter your approved email address to receive a one-time PIN. Need help? Contact an HMBA administrator.
+- Background: `#20366D` (HMBA navy)
+
+The existing crest is already in the public GitHub repository and is accessible before authentication. Do not expose private development assets or relax Access to display a logo. If moving the logo later, use a stable, publicly accessible HTTPS image URL. These preferences apply to all Access applications in the dedicated HMBA account, not just development; preview before saving. Cloudflare's fully custom HTML templates require a paid plan and are out of scope. See [Access login page settings](https://developers.cloudflare.com/cloudflare-one/reusable-components/custom-pages/access-login-page/).
 
 ## Publishing workflow (Phase 2)
 

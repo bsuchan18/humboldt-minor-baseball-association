@@ -19,6 +19,12 @@ export type AccessEvent = {
   role:VolunteerRole; previousActive:boolean|null; active:boolean; at:string
 }
 export type VolunteerDirectory = { currentEmail:string; items:VolunteerAccount[]; history:AccessEvent[] }
+export type VolunteerProfile = { email:string; name:string; role:VolunteerRole; revision:number }
+
+export function normalizeDisplayName(value:unknown) {
+  if(typeof value!=='string'||value.trim().length>100||/[\u0000-\u001f\u007f]/.test(value))throw Error('Enter a name of up to 100 characters (or leave it blank).')
+  return value.trim()
+}
 
 export function normalizeEmail(value:unknown) {
   if(typeof value!=='string')throw Error('Enter a valid email address.')

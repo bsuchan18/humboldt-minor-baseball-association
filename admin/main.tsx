@@ -6,7 +6,8 @@ import { WebsiteAdmin, MediaAdmin } from './WebsiteAdmin'
 import { VolunteerAdmin } from './VolunteerAdmin'
 import { DiamondEditor, DiamondStatusList } from './DiamondReport'
 import { defaultDiamonds, diamondRows, summarizeDiamonds, type DiamondLocation } from '../src/diamonds'
-import { contentRole, volunteerRoles, type VolunteerRole } from '../src/volunteerRoles'
+import { contentRole, isVolunteerRole, volunteerRoles, type VolunteerProfile, type VolunteerRole } from '../src/volunteerRoles'
+import { VolunteerAccountMenu } from './VolunteerExperience'
 import './style.css'
 
 const demo = import.meta.env.MODE === 'demo'
@@ -733,8 +734,10 @@ function Preview({ post }: { post: Change | Post }) {
     </> : <article className="notice-preview"><small>HMBA NEWS</small><h3>{title}</h3><p>{message}</p></article>}
   </section>
 }
-function App({ initial, local }: { initial: VolunteerRole; local: boolean }) {
+const previewProfile=(role:VolunteerRole):VolunteerProfile=>({name:'Preview volunteer',email:'preview@example.invalid',role,revision:0})
+function App({ initial, local, identity }: { initial: VolunteerRole; local: boolean; identity?:VolunteerProfile }) {
   const [role, setRole] = useState(initial)
+  const [profile,setProfile]=useState(identity??previewProfile(initial))
   const [workspace, setWorkspace] = useState<'posts'|'website'|'media'|'volunteers'>('posts')
   const [workspaceDirty, setWorkspaceDirty] = useState(false)
   const editor=contentRole(role)==='Editor'
@@ -746,25 +749,26 @@ function App({ initial, local }: { initial: VolunteerRole; local: boolean }) {
   }
   return (
     <>
-      <header className={role==='Administrator'?'administrator-header':undefined}>
+      <header className={'clubhouse-header'+(local?' local-header':'')}>
         <div>
           <img src="/assets/HMBA_Logo_white.png" alt="" width="54" />
           <div className="brand">
             Clubhouse<small>Humboldt Minor Baseball</small>
           </div>
           {!demo && (
-            <a href="/" target="_blank" rel="noopener">
+            <a className="header-view-site" href="/" target="_blank" rel="noopener">
               View site <Icon name="out" />
             </a>
           )}
-          {local ? (
-            <div className="account"><Icon name="user" />
+          {local && (
+            <div className="preview-role">
               <select
                 aria-label="Preview role"
                 value={role}
                 onChange={(e) => {
                   if(workspaceDirty&&!confirm('Switch roles and discard unsaved changes?'))return
-                  setWorkspace('posts');setWorkspaceDirty(false);setRole(e.target.value as VolunteerRole)
+                  const next=e.target.value as VolunteerRole
+                  setWorkspace('posts');setWorkspaceDirty(false);setRole(next);setProfile(previewProfile(next))
                 }}
               >
                 {(demo?['Editor','Coach','Grounds']:volunteerRoles).map((r) => (
@@ -772,12 +776,8 @@ function App({ initial, local }: { initial: VolunteerRole; local: boolean }) {
                 ))}
               </select>
             </div>
-          ) : (
-            <details className="account account-menu">
-              <summary><Icon name="user" />{role}</summary>
-              <div className="account-dropdown"><a href="/cdn-cgi/access/logout">Sign out</a></div>
-            </details>
           )}
+          <VolunteerAccountMenu key={role} profile={profile} local={local} demo={demo} onSave={setProfile}/>
         </div>
       </header>
       {editor&&!demo&&<nav className={'workspace-nav'+(role==='Administrator'?' workspace-nav-admin':'')} aria-label="Volunteer workspaces">
@@ -786,7 +786,7 @@ function App({ initial, local }: { initial: VolunteerRole; local: boolean }) {
         <button aria-current={workspace==='media'?'page':undefined} onClick={()=>navigate('media')}>Photo library</button>
         {role==='Administrator'&&<button aria-current={workspace==='volunteers'?'page':undefined} onClick={()=>navigate('volunteers')}>Volunteers</button>}
       </nav>}
-      {role==='Administrator'&&workspace==='volunteers'&&!demo?<VolunteerAdmin local={local} onDirty={setWorkspaceDirty}/>:editor&&workspace==='website'&&!demo?<WebsiteAdmin onDirty={setWorkspaceDirty}/>:editor&&workspace==='media'&&!demo?<MediaAdmin onDirty={setWorkspaceDirty}/>:<Dashboard key={role} role={contentRole(role)} local={local} />}
+      {role==='Administrator'&&workspace==='volunteers'&&!demo?<VolunteerAdmin key={profile.revision} local={local} onDirty={setWorkspaceDirty}/>:editor&&workspace==='website'&&!demo?<WebsiteAdmin onDirty={setWorkspaceDirty}/>:editor&&workspace==='media'&&!demo?<MediaAdmin onDirty={setWorkspaceDirty}/>:<Dashboard key={role} role={contentRole(role)} local={local} />}
     </>
   )
 }
@@ -796,7 +796,9 @@ else
   fetch('/api/me')
     .then(async (r) => {
       if (!r.ok) throw Error()
-      const me = (await r.json()) as { role?: VolunteerRole; local: boolean }
-      root.render(<App initial={me.role ?? 'Editor'} local={me.local} />)
+      const me = (await r.json()) as VolunteerProfile & { local:boolean }
+      if(me.local===true)root.render(<App initial="Editor" local={true}/>)
+      else if(isVolunteerRole(me.role)&&typeof me.email==='string'&&typeof me.name==='string'&&Number.isSafeInteger(me.revision))root.render(<App initial={me.role} local={false} identity={me}/>)
+      else throw Error()
     })
-    .catch(() => root.render(<main>Sign in with an approved HMBA account and reload.</main>))
+    .catch(() => root.render(<main className="clubhouse-signin"><img src="/assets/HMBA_Logo_white.png" width="90" alt="HMBA crest"/><h1>Welcome to the Clubhouse</h1><p>Sign in with your approved Humboldt Minor Baseball volunteer email.</p><a className="primary" href="/cdn-cgi/access/logout">Sign in again</a><p>Having trouble? Contact an HMBA administrator to confirm your volunteer access.</p></main>))
