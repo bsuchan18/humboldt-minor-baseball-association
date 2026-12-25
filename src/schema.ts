@@ -52,3 +52,32 @@ export const websiteMediaTags = sqliteTable('website_media_tags', {
   division: text('division').notNull().default(''),
   season: integer('season'),
 },t=>[check('website_media_tag_season',sql`${t.season} IS NULL OR (${t.season} BETWEEN 1900 AND 2100)`)])
+
+// The directory retains disabled accounts so neither a migration nor a stale
+// session can restore their access. The legacy volunteers table is mirrored
+// by transactional account changes for compatibility with previous Worker versions.
+export const volunteerAccounts = sqliteTable('volunteer_accounts', {
+  email: text('email').primaryKey().notNull(),
+  name: text('name').notNull().default(''),
+  role: text('role').notNull(),
+  active: integer('active').notNull().default(1),
+  revision: integer('revision').notNull().default(0),
+  updatedAt: text('updated_at').notNull(),
+  updatedBy: text('updated_by').notNull(),
+  mutationId: text('mutation_id'),
+},t=>[
+  check('volunteer_role',sql`${t.role} IN ('Administrator','Editor','Coach','Grounds')`),
+  check('volunteer_active',sql`${t.active} IN (0,1)`),
+])
+
+export const volunteerAccessHistory = sqliteTable('volunteer_access_history', {
+  id: integer('id').primaryKey({autoIncrement:true}),
+  email: text('email').notNull(),
+  actor: text('actor').notNull(),
+  action: text('action').notNull(),
+  previousRole: text('previous_role'),
+  role: text('role').notNull(),
+  previousActive: integer('previous_active'),
+  active: integer('active').notNull(),
+  at: text('at').notNull(),
+})

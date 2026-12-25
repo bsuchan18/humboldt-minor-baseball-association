@@ -4,6 +4,8 @@ import {drizzle} from 'drizzle-orm/d1'
 import {desc,eq} from 'drizzle-orm'
 import {seasons,publishing} from './schema.ts'
 import {loadWebsite,websiteApi,mediaApi,servePhoto,renderSiteHtml} from './website.ts'
+import {contentRole,isVolunteerRole} from './volunteerRoles.ts'
+import {volunteerApi} from './volunteers.ts'
 
 type Env = AccessEnv & {MEDIA?:R2Bucket; ASSETS:Fetcher; LOCAL_ADMIN?:string}
 const json=(body:unknown,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'no-store'}})
@@ -16,7 +18,10 @@ export default {
     if(!local&&!user)return new Response('HMBA development site. Volunteer access required.',{status:403,headers:{'Cache-Control':'no-store'}})
     if(path==='/api/me')return json({role:user?.role,local})
     const db=drizzle(env.DB)
-    const role=user?.role??req.headers.get('X-Demo-Role')
+    const requestedRole=req.headers.get('X-Demo-Role')
+    const assignedRole=user?.role??(local&&isVolunteerRole(requestedRole)?requestedRole:null)
+    const role=assignedRole?contentRole(assignedRole):null
+    if(path==='/api/volunteers')return volunteerApi(req,env.DB,user??(local&&assignedRole?{role:assignedRole,email:''}:null),local)
     if(path.startsWith('/assets/photos/')){
       const file=path.slice(15)
       if(!['11u-champions.jpg','dodgers-huddle.jpg'].includes(file)) return new Response(null,{status:404})

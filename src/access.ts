@@ -1,5 +1,5 @@
 import {createRemoteJWKSet,jwtVerify} from 'jose'
-import type {Role} from './publishing.ts'
+import {isVolunteerRole,type VolunteerRole} from './volunteerRoles.ts'
 
 export type AccessEnv={DB:D1Database;ACCESS_ISSUER?:string;ACCESS_AUD?:string}
 const keys = new Map<string,ReturnType<typeof createRemoteJWKSet>>()
@@ -15,8 +15,8 @@ export async function volunteer(req:Request,env:AccessEnv){
     })
     if(typeof payload.email!=='string'||typeof payload.sub!=='string'||!payload.sub)return null
     const email=payload.email.trim().toLowerCase()
-    const entry=await env.DB.prepare('SELECT role FROM volunteers WHERE email = ? COLLATE NOCASE').bind(email).first<{role:Role}>()
-    if(!entry||!['Coach','Grounds','Editor'].includes(entry.role))return null
-    return {role:entry.role,id:payload.sub}
+    const entry=await env.DB.prepare('SELECT role FROM volunteer_accounts WHERE email=? AND active=1').bind(email).first<{role:VolunteerRole}>()
+    if(!entry||!isVolunteerRole(entry.role))return null
+    return {role:entry.role,id:payload.sub,email}
   }catch{return null}
 }

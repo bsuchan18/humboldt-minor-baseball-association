@@ -8,15 +8,48 @@ For the local site with saved changes, run Start-Clubhouse.ps1 from the clubhous
 
 ## Private development volunteer roles
 
-Use a distinct, approved email for each individual. Do not share logins, hand off one-time codes, or commit volunteer email addresses to the repository. Cloudflare Access must permit that exact email on the **HMBA development application**, and the `hmba-dev` D1 `volunteers` table must assign the corresponding role. These are independent checks; adding someone to Access alone does not grant a dashboard role. Do not add volunteers as Cloudflare account administrators or use a broad email-domain rule.
+Use a distinct, approved email for each individual. Do not share logins, hand off one-time codes, or commit volunteer email addresses to the repository. Cloudflare Access must permit that exact email on the **HMBA development application**, and the `hmba-dev` D1 `volunteer_accounts` directory must contain an active account. These are independent checks; adding someone to Access alone does not grant a dashboard role. Do not add volunteers as Cloudflare account administrators or use a broad email-domain rule.
 
 | Role | Allowed actions |
 | --- | --- |
+| Administrator | All Editor actions plus manage CMS accounts, assign roles, deactivate/reactivate access and review account-change history. Does not grant GitHub or Cloudflare account privileges. |
 | Coach | Submit announcements and player spotlights for review; view own submissions and revise returned posts. Cannot publish or update field conditions, website content or photos. |
 | Editor | Review, return, publish, edit and archive posts; create live content; update field conditions; manage and publish website content and photos. |
 | Grounds | Post or clear the diamond report immediately. Cannot create or publish posts. |
 
-For a real multi-account acceptance test, sign in with your own email in separate browser profiles (or separate devices) using Cloudflare's email PIN. In the [development dashboard](https://hmba-clubhouse-dev.humboldt-minor-baseball.workers.dev/admin/), verify the assigned role in the header. With fictional content only: have the Coach submit a notice; confirm it is absent from the homepage until the Editor approves it; return it for changes; have the Coach correct and resubmit it; have the Editor publish, verify it on the development homepage, then archive it. Have the Grounds volunteer post a clearly labeled sample field report, verify it on the development homepage, and clear it. Confirm that each role cannot perform actions outside its permissions. When removing a test volunteer, remove both their D1 role and their Access authorization without changing other approved accounts.
+For a real multi-account acceptance test, sign in with your own email in separate browser profiles (or separate devices) using Cloudflare's email PIN. In the [development dashboard](https://hmba-clubhouse-dev.humboldt-minor-baseball.workers.dev/admin/), verify the assigned role in the header. With fictional content only: have the Coach submit a notice; confirm it is absent from the homepage until the Editor approves it; return it for changes; have the Coach correct and resubmit it; have the Editor publish, verify it on the development homepage, then archive it. Have the Grounds volunteer post a clearly labeled sample field report, verify it on the development homepage, and clear it. Confirm that each role cannot perform actions outside its permissions. When removing a test volunteer, deactivate their CMS account and remove their Access authorization without changing other approved accounts.
+
+## Volunteer administration (Phase 4)
+
+The additive `0004_volunteer_administration.sql` migration imports existing accounts without changing their roles. It creates a managed directory and private access-change history. The old active-only `volunteers` table is a compatibility mirror, not the source for new account changes. Deactivation also removes the legacy grant so a Worker rollback does not accidentally re-enable it.
+
+**One-time setup:** after the migration has run in the intended environment, a trusted HMBA Cloudflare database administrator selects an existing approved Editor as the initial Administrator. In that environment's D1 console, first verify the account (replace the placeholder with its exact approved sign-in email):
+
+```sql
+SELECT email, role, active FROM volunteer_accounts
+WHERE email = lower(trim('approved-admin-email@example.com'));
+```
+
+If the result is the intended active Editor and the association has authorized the promotion, run:
+
+```sql
+UPDATE volunteer_accounts
+SET role = 'Administrator', revision = revision + 1,
+    updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now'),
+    updated_by = 'Authorized initial setup'
+WHERE email = lower(trim('approved-admin-email@example.com'))
+  AND active = 1 AND role = 'Editor'
+  AND NOT EXISTS (SELECT 1 FROM volunteer_accounts
+                  WHERE role = 'Administrator' AND active = 1);
+```
+
+Verify the result with the SELECT above, reload the dashboard, and use **Volunteers**. This one-time operation is deliberately not automatic: existing Editors are not silently elevated. Record the authorized initial setup in the board's records; the in-dashboard audit covers subsequent CMS account changes. Never commit real addresses to SQL files or seed data. Establish a second, board-approved Administrator with a separate login for continuity. Local preview can select Administrator in the role menu without changing any remote data.
+
+- Add the person's exact approved email, optional display name and role. The email is normalized and duplicate addresses are rejected. There is no automatic invitation or Cloudflare policy update; the Cloudflare account owner must authorize the same address on the appropriate Access application. An account here alone cannot sign in.
+- Use Edit to change someone's role or display name. Email changes require a new account and deactivation of the old account. Role changes take effect on the next authenticated request. A changed publishing role can affect access to private drafts tied to the old role; complete or hand off existing work first. Administrators use Editor permissions for publishing and therefore retain their existing editor drafts.
+- Deactivate to remove CMS access even for a previously issued Access token. Reactivate restores the selected CMS role. Account records and content remain; do not delete history. Remove a departing person's separate Cloudflare Access authorization as well.
+- An Administrator cannot change or deactivate their own account; a different active Administrator is required. The server revalidates permissions, rejects stale edits and logs successful account changes atomically. Access history displays the latest 50 recorded actions, not a full website-content audit. Existing imported accounts do not have invented history.
+- Test with approved separate accounts: create a fictional account in local preview; search/filter, change role, deactivate and reactivate it; refresh and inspect history. On development, verify the actual new role after sign-in and confirm a deactivated test account receives a denial even with an existing session, then restore only the intended permissions. Check that Editor, Coach and Grounds cannot access the directory, including by requesting `/api/volunteers` directly.
 
 ## Publishing workflow (Phase 2)
 
