@@ -5,7 +5,7 @@ import {Miniflare} from 'miniflare'
 import {build} from 'esbuild'
 import {generateKeyPair,exportJWK,SignJWT} from 'jose'
 import {normalizeEmail} from '../src/volunteerRoles.ts'
-import {volunteerApi} from '../src/volunteers.ts'
+import {profileApi,volunteerApi} from '../src/volunteers.ts'
 import worker from '../src/worker.ts'
 
 test('volunteer emails normalize and reject malformed addresses',()=>{
@@ -44,7 +44,32 @@ test('real D1 directory migration, administrator writes, revocation, history and
     assert.equal((await call(person,{action:'add',email:'extra@example.org',role:'Coach'})).status,403)
   }
   assert.equal((await me('admin')).status,200)
-  assert.deepEqual(await (await me('admin')).json(),{role:'Administrator',local:false})
+  assert.deepEqual(await (await me('admin')).json(),{role:'Administrator',local:false,email:'admin@example.org',name:'',revision:1})
+  const profile=async (person,change,extra={})=>call(person,change,'/api/me',extra)
+  for(const person of ['admin','editor','coach','grounds']){
+    const before=await (await me(person)).json()
+    const change={name:'  Test '+person+'  ',revision:before.revision}
+    assert.equal((await profile(person,{...change,role:'Administrator'})).status,400)
+    assert.equal((await profile(person,{...change,email:'editor@example.org'})).status,400)
+    assert.equal((await profile(person,{...change,active:false})).status,400)
+    assert.equal((await profile(person,{...change,name:'bad\nname'})).status,400)
+    assert.equal((await profile(person,{...change,name:'x'.repeat(101)})).status,400)
+    assert.equal((await profile(person,change,{Origin:'https://untrusted.example.org'})).status,403)
+    const res=await profile(person,change);assert.equal(res.status,200);assert.match(res.headers.get('Cache-Control'),/private, no-store/)
+    const updated=await res.json();assert.deepEqual(updated,{...before,name:'Test '+person,revision:before.revision+1})
+    assert.deepEqual(await (await me(person)).json(),updated)
+    assert.equal((await profile(person,change)).status,409)
+    assert.equal((await db.prepare('SELECT role FROM volunteers WHERE email=?').bind(before.email).first()).role,person==='admin'?'Editor':before.role)
+    assert.equal((await db.prepare("SELECT action FROM volunteer_access_history WHERE email=? AND actor=?").bind(before.email,before.email).first()).action,'Profile updated')
+  }
+  assert.equal((await profile('new',{name:'Unauthorized',revision:0})).status,403)
+  const grounds=await (await me('grounds')).json()
+  const clear=await profile('grounds',{name:'',revision:grounds.revision});assert.equal(clear.status,200);assert.equal((await clear.json()).name,'')
+  const coach=await (await me('coach')).json()
+  await db.prepare("CREATE TRIGGER reject_profile_audit BEFORE INSERT ON volunteer_access_history WHEN NEW.action='Profile updated' AND NEW.email='coach@example.org' BEGIN SELECT RAISE(ABORT,'fixture rejection'); END;").run()
+  assert.equal((await profile('coach',{name:'Must roll back',revision:coach.revision})).status,500)
+  assert.deepEqual(await (await me('coach')).json(),coach)
+  await db.prepare('DROP TRIGGER reject_profile_audit').run()
   let response=await call('admin');assert.equal(response.status,200);assert.match(response.headers.get('Cache-Control'),/no-store/)
   let directory=await response.json();assert.equal(directory.currentEmail,'admin@example.org');assert.equal(directory.items.length,4)
   const add={action:'add',email:' New@Example.org ',name:'New volunteer',role:'Coach'}
@@ -70,18 +95,23 @@ test('real D1 directory migration, administrator writes, revocation, history and
   assert.equal((await me('new')).status,403);assert.equal(await db.prepare("SELECT role FROM volunteers WHERE email='new@example.org'").first(),null)
   await migrate();assert.equal((await me('new')).status,403);assert.equal((await db.prepare("SELECT active FROM volunteer_accounts WHERE email='new@example.org'").first()).active,0)
   response=await call('admin',{action:'setActive',email:account.email,revision:account.revision,active:true});assert.equal(response.status,200);directory=await response.json();assert.equal((await (await me('new')).json()).role,'Editor')
-  assert.deepEqual(directory.history.filter(h=>h.email==='new@example.org').map(h=>h.action),['Reactivated','Deactivated','Role changed','Added']);assert.ok(directory.history.every(h=>h.actor==='admin@example.org'||h.actor==='Trusted bootstrap'))
+  assert.deepEqual(directory.history.filter(h=>h.email==='new@example.org').map(h=>h.action),['Reactivated','Deactivated','Role changed','Added']);assert.ok(directory.history.every(h=>h.action==='Profile updated'?h.email===h.actor:h.actor==='admin@example.org'||h.actor==='Trusted bootstrap'))
   // A second administrator may be granted and revoked, but a stale actor
   // cannot mutate the directory after revocation, even if it had a valid JWT.
   response=await call('admin',{action:'add',email:'backup@example.org',role:'Administrator'});assert.equal(response.status,200)
   directory=await response.json();const backup=directory.items.find(p=>p.email==='backup@example.org');assert.equal((await call('backup')).status,200)
   assert.equal((await call('admin',{action:'setActive',email:backup.email,revision:backup.revision,active:false})).status,200)
   assert.equal((await call('backup')).status,403)
+  assert.equal((await profile('backup',{name:'Denied',revision:0})).status,403)
+  const staleProfile=await profileApi(new Request(host+'/api/me',{method:'POST',headers:{Origin:host,'Content-Type':'application/json'},body:JSON.stringify({name:'Denied',revision:backup.revision})}),db,{email:backup.email,role:'Administrator',name:backup.name,revision:backup.revision})
+  assert.equal(staleProfile.status,409)
   const stale=await volunteerApi(new Request(host+'/api/volunteers',{method:'POST',headers:{Origin:host,'Content-Type':'application/json'},body:JSON.stringify({action:'add',email:'late@example.org',role:'Coach'})}),db,{email:backup.email,role:'Administrator'})
   assert.equal(stale.status,409);assert.equal(await db.prepare("SELECT email FROM volunteer_accounts WHERE email='late@example.org'").first(),null)
   // The preview-only header is permitted on localhost, never the development host.
   const localhost='http://127.0.0.1:8787/api/volunteers'
   assert.equal((await mf.dispatchFetch(localhost,{headers:{'X-Demo-Role':'Administrator'}})).status,200)
   assert.equal((await mf.dispatchFetch(localhost,{headers:{'X-Demo-Role':'Editor'}})).status,403)
+  assert.deepEqual(await (await mf.dispatchFetch('http://127.0.0.1:8787/api/me')).json(),{local:true})
+  assert.equal((await mf.dispatchFetch('http://127.0.0.1:8787/api/me',{method:'POST',headers:{Origin:'http://127.0.0.1:8787','Content-Type':'application/json','X-Demo-Role':'Administrator'},body:JSON.stringify({name:'Not persisted',revision:0})})).status,403)
  }finally{await mf.dispose()}
 })

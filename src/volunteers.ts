@@ -1,13 +1,37 @@
-import {isVolunteerRole,normalizeEmail,type VolunteerDirectory,type VolunteerRole} from './volunteerRoles.ts'
+import {isVolunteerRole,normalizeEmail,normalizeDisplayName as name,type VolunteerDirectory,type VolunteerProfile,type VolunteerRole} from './volunteerRoles.ts'
 
 const json=(body:unknown,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'private, no-store'}})
 const fail=(error:string,status=400)=>json({error},status)
 const localEmail='local-administrator@example.invalid'
 type Actor={role:VolunteerRole;email:string;local?:boolean}
 
-function name(value:unknown){
-  if(typeof value!=='string'||value.trim().length>100||/[\u0000-\u001f\u007f]/.test(value))throw Error('Enter a name of up to 100 characters (or leave it blank).')
-  return value.trim()
+// Self-service can change only the authenticated account's display name.
+// The sign-in address, role and active flag are never accepted from the client.
+export async function profileApi(req:Request,db:D1Database,actor:VolunteerProfile|null,local=false){
+  if(req.method==='GET')return json(local?{local:true}:actor?{local:false,role:actor.role,name:actor.name,email:actor.email,revision:actor.revision}:{error:'Sign in with an approved HMBA account.'},local||actor?200:403)
+  if(req.method!=='POST')return fail('Method not allowed.',405)
+  if(local||!actor)return fail('Profile editing requires an approved volunteer account.',403)
+  if(req.headers.get('Origin')!==new URL(req.url).origin||req.headers.get('Content-Type')!=='application/json')return fail('Request denied.',403)
+  if(Number(req.headers.get('Content-Length'))>4096)return fail('Request too large.',413)
+  const raw=await req.text()
+  if(raw.length>4096)return fail('Request too large.',413)
+  let displayName:string,revision:number
+  try{
+    const body=JSON.parse(raw)
+    if(!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).some(key=>!['name','revision'].includes(key))||!Number.isSafeInteger(body.revision)||body.revision<0)throw Error('Invalid profile update.')
+    displayName=name(body.name);revision=body.revision
+  }catch(e){return fail(e instanceof SyntaxError?'Invalid profile update.':(e as Error).message)}
+  const at=new Date().toISOString(),mutation=crypto.randomUUID()
+  try{
+    const [write]=await db.batch<VolunteerProfile>([
+      db.prepare(`UPDATE volunteer_accounts SET name=?,revision=revision+1,updated_at=?,updated_by=?,mutation_id=?
+        WHERE email=? AND active=1 AND revision=? AND role=? RETURNING email,name,role,revision`).bind(displayName,at,actor.email,mutation,actor.email,revision,actor.role),
+      db.prepare(`INSERT INTO volunteer_access_history(email,actor,action,previous_role,role,previous_active,active,at)
+        SELECT email,email,'Profile updated',role,role,active,active,updated_at FROM volunteer_accounts WHERE email=? AND mutation_id=?`).bind(actor.email,mutation),
+    ])
+    if(write.meta.changes!==1||!write.results[0])return fail('Your profile or access changed. Reload the dashboard before saving.',409)
+    return json({...write.results[0],local:false})
+  }catch{return fail('Unable to update your profile. Please reload and try again.',500)}
 }
 
 // Recheck the administrator within each SQL statement, not just at JWT

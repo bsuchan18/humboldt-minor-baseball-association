@@ -35,7 +35,7 @@ Rally Cap, 11U and 13U share one [TeamLinkt registration directory](https://app.
 - The photo library stores up to 500 resized WebP images (300,000 bytes each, roughly 150 MB total payload) in the existing D1 database. No new R2 service or payment setup is needed for this library. Monitor actual D1 usage, including database overhead, earlier data and request limits. Bundled starter assets are read-only.
 - src/schema.ts defines the Drizzle schema. Generate SQL with npx drizzle-kit generate and apply locally with npm run migrate. The .wrangler directory contains local state. Deleting it loses changes.
 - Run npm run check and npm test. Tests use Node's runner and isolated Miniflare D1 and R2 resources. Rebuild after UI edits.
-- The hosted site requires Cloudflare Access and a matching D1 volunteer role. Keep LOCAL_ADMIN limited to loopback development.
+- The hosted site requires Cloudflare Access and a matching D1 volunteer role. Active volunteers can update only their own display name via My profile, and searchable help is role-specific. The free Cloudflare login branding is configured separately in the dedicated HMBA account (see SETUP.md). Keep LOCAL_ADMIN limited to loopback development.
 
 ## Next milestones
 
