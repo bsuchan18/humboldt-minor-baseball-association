@@ -100,7 +100,7 @@ export function renderSiteHtml(response:Response,site:SiteDocument,preview:boole
  const rewrite=new HTMLRewriter()
   .on('[data-copy]',{element(el){const key=el.getAttribute('data-copy')??'';if(typeof copy[key]==='string')el.setInnerContent(copy[key])}})
   .on('[data-link]',{element(el){const value=links[el.getAttribute('data-link')??''];try{const url=new URL(value);if(url.protocol==='https:'&&!url.username&&!url.password)el.setAttribute('href',url.href)}catch{/* keep fallback if the existing seed has no link */}}})
-  .on('[data-section]',{element(el){if(visibility[el.getAttribute('data-section')??'']===false)el.setAttribute('hidden','')}})
+  .on('[data-section]',{element(el){const section=el.getAttribute('data-section')??'';if(visibility[section]===false||(section==='alumni'&&!(site.alumni as unknown[]).length))el.setAttribute('hidden','')}})
   .on('title',{element(el){el.setInnerContent(copy.seoTitle)}})
   .on('meta[name="description"]',{element(el){el.setAttribute('content',copy.seoDescription)}})
   .on('#public-phone',{element(el){el.setInnerContent(copy.phone);if(copy.phone)el.setAttribute('href','tel:'+copy.phone.replace(/[^0-9+]/g,''));else el.setAttribute('hidden','')}})

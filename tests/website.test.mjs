@@ -41,6 +41,24 @@ test('content validation rejects invalid age bands, fraudulent registration link
  }
  const injected=structuredClone(initial);injected.fieldStatus={state:'OPEN'};injected.spotlights=[{title:'unapproved'}];const safe=validateSite(injected,initial);assert.deepEqual(safe.fieldStatus,seed.fieldStatus);assert.equal(safe.spotlights,undefined)
 })
+test('a saved single Rally Cap entry becomes Junior and Senior, and their ranges are checked',()=>{
+ const old=structuredClone(seed);old.divisions.splice(0,2,{...old.divisions[0],id:'rally',name:'Rally Cap',minYear:2018,maxYear:null})
+ const next=withDefaults(old);assert.deepEqual(next.divisions.map(d=>d.id),['rally-junior','rally-senior','11u','13u','15u','18u'])
+ assert.deepEqual(withDefaults(next),next);assert.equal(validateSite(next,next).divisions[1].years,'2018 or later')
+ const ranges=(junior,senior)=>{const site=structuredClone(next);[site.divisions[0].minYear,site.divisions[0].maxYear]=junior;[site.divisions[1].minYear,site.divisions[1].maxYear]=senior;return validateSite(site,next)}
+ assert.equal(ranges([2020,null],[2018,2019]).divisions[1].years,'2018-2019')
+ assert.throws(()=>ranges([2019,null],[2018,2019]),/overlap/);assert.throws(()=>ranges([2018,2019],[2020,null]),/later birth years/)
+ assert.throws(()=>ranges([2017,null],[2017,null]),/overlap/)
+})
+test('alumni start empty and hidden, and need a path and agreement before they can be shown',()=>{
+ assert.deepEqual(initial.alumni,[]);assert.equal(initial.visibility.alumni,false)
+ const player={name:'Sample player',college:true,teamSask:false,nationals:false,headline:'',years:'',story:'',image:'',alt:'',source:'',permission:false}
+ const save=(changes,visible)=>{const site=structuredClone(initial);site.alumni=[{...player,...changes}];site.visibility.alumni=visible;return validateSite(site,initial)}
+ assert.equal(save({},false).alumni[0].name,'Sample player')
+ assert.throws(()=>save({},true),/agreed to be featured/);assert.equal(save({permission:true},true).visibility.alumni,true)
+ assert.throws(()=>save({college:false},false),/Choose college/);assert.throws(()=>save({image:'assets/photos/dodgers-huddle.jpg'},false),/alt text/)
+ assert.throws(()=>save({source:'javascript:alert(1)'},false),/HTTPS/)
+})
 test('WebP metadata/frame checks reject arbitrary files and malformed images',()=>{
  assert.deepEqual(webpDimensions(fixtureBytes),{width:64,height:32})
  assert.throws(()=>webpDimensions(new Uint8Array(300001)))
@@ -120,6 +138,14 @@ test('isolated D1: Editor photo upload, draft preview, publish, restore and remo
   assert.equal((await post({action:'clearPrevious',revision:3})).status,200)
   assert.equal((await media({action:'delete',id:item.id})).status,200);assert.equal((await request('/'+item.path,'Editor')).status,404)
   const modified=structuredClone(restored.published);modified.copy.tagline='Never published';assert.equal((await post({action:'save',revision:4,content:modified})).status,200);assert.equal((await post({action:'discard',revision:5})).status,200);assert.equal((await live()).copy.tagline,before.copy.tagline);assert.equal((await (await request('/api/website','Editor')).json()).draft,null)
+  // Alumni being collected stay out of the public feed until the section is shown.
+  const site=await (await request('/api/website','Editor')).json(),collecting=structuredClone(site.published)
+  collecting.alumni=[{name:'Sample alumni player',college:true,teamSask:false,nationals:false,headline:'',years:'',story:'',image:'',alt:'',source:'',permission:true}]
+  const hiddenDraft=await (await post({action:'save',revision:site.revision,content:collecting})).json(),hidden=await (await post({action:'publish',revision:hiddenDraft.revision})).json()
+  assert.deepEqual((await live()).alumni,[]);assert.match(await (await request('/')).text(),/<section[^>]*id="alumni"[^>]*hidden/)
+  collecting.visibility.alumni=true
+  const shownDraft=await (await post({action:'save',revision:hidden.revision,content:collecting})).json();assert.equal((await post({action:'publish',revision:shownDraft.revision})).status,200)
+  assert.equal((await live()).alumni[0].name,'Sample alumni player');assert.doesNotMatch(await (await request('/')).text(),/<section[^>]*id="alumni"[^>]*hidden/)
   // Content editor never reseeds or replaces the original seasons row / board.
   const source=await db.prepare('SELECT site FROM seasons WHERE year=2026').first();assert.equal(JSON.parse(source.site).season,2026)
   assert.equal((await request('/api/board','Coach')).status,200)

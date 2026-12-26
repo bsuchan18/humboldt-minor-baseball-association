@@ -221,3 +221,22 @@ body:has(#game[open]){overflow:hidden}
 .diamond-public-badge.unposted { color:#536174; }
 #game-diamonds { grid-template-columns:1fr; margin:10px 0; }
 @media(max-width:650px) { .diamond-public-list { grid-template-columns:1fr; } .diamond-public-row { padding:10px; } }
+
+.alumni-section{background:var(--navy);color:var(--paper)}
+.alumni-intro{max-width:640px;margin:16px 0 34px;color:#d6e1f1}
+#alumni-list{list-style:none;margin:0 0 34px;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:28px}
+#alumni-list li{display:flex;flex-direction:column;min-width:0;background:var(--paper);color:var(--ink)}
+.alumni-photo{aspect-ratio:4/3;background:var(--deep);overflow:hidden}
+.alumni-photo img{width:100%;height:100%;object-fit:cover}
+.alumni-photo.seal img{object-fit:contain;padding:34px}
+.alumni-body{padding:22px 24px 26px;overflow-wrap:anywhere}
+.alumni-body p{margin:0 0 14px;font-size:15px}
+.alumni-body h3{font:800 32px/1.02 var(--display);margin-bottom:8px}
+.alumni-paths{display:flex;flex-wrap:wrap;gap:6px}
+.alumni-paths span{background:var(--blue);color:var(--navy);padding:4px 9px;font:600 12px/1.4 var(--body)}
+.alumni-body .alumni-headline{font-weight:700}
+.alumni-body .alumni-years{color:var(--muted);font-size:14px}
+.alumni-section>.wrap>.text-link{border-color:var(--blue)}
+@media(min-width:851px) and (max-width:1000px){.header-inner{gap:18px}#main-nav{gap:15px}.site-header .brand{font-size:22px}.site-header .brand>span{white-space:nowrap}}
+@media(max-width:600px){.ledger .row-arrow,.ledger th:last-child{display:none}.ledger td,.ledger th{padding-inline:8px}.ledger .operator-badge{padding-inline:6px;letter-spacing:.03em}}
+@media(max-width:380px){.ledger .division-button{white-space:normal;text-align:left;line-height:1.05}.ledger td:nth-child(2){white-space:normal}}

@@ -56,14 +56,25 @@
   ],
   "divisions": [
     {
-      "id": "rally",
-      "name": "Rally Cap",
+      "id": "rally-junior",
+      "name": "Junior Rally Cap",
       "minYear": 2018,
       "maxYear": null,
       "years": "2018 or later",
       "operator": "HMBA",
       "operatorLabel": "Humboldt Minor Baseball",
       "focus": "First skills. First friendships.",
+      "description": "A welcoming introduction to throwing, catching, hitting and being part of a team. Operated locally by Humboldt Minor Baseball Association (HMBA)."
+    },
+    {
+      "id": "rally-senior",
+      "name": "Senior Rally Cap",
+      "minYear": 2018,
+      "maxYear": null,
+      "years": "2018 or later",
+      "operator": "HMBA",
+      "operatorLabel": "Humboldt Minor Baseball",
+      "focus": "The next step before 11U.",
       "description": "A welcoming introduction to throwing, catching, hitting and being part of a team. Operated locally by Humboldt Minor Baseball Association (HMBA)."
     },
     {

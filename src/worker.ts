@@ -43,7 +43,9 @@ export default {
       const preview=url.searchParams.get('preview')==='1'
       if(preview&&role!=='Editor')return json({error:'Only editors can preview draft website content.'},403)
       const content=await loadWebsite(env.DB,current.season.year,current.season.site)
-      const site=(preview?(content.draft??content.published):content.published) as {bulletins:unknown[],fieldStatus:unknown}
+      const site=(preview?(content.draft??content.published):content.published) as {bulletins:unknown[],fieldStatus:unknown,alumni:unknown[],visibility:Record<string,boolean>}
+      // Names being collected for a hidden alumni section must not reach the public feed.
+      if(!preview&&!site.visibility.alumni)site.alumni=[]
       const live=publicContent(current.board)
       const rows=diamondRows(current.board,validateDiamondRoster(content.published.diamondLocations))
       return json({...site,bulletins:[...live.notices,...site.bulletins],spotlights:live.cards,fieldStatus:legacyDiamondReport(rows),diamondStatuses:rows})
