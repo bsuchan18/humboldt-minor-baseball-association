@@ -27,11 +27,11 @@ test('public season seed is valid', () => {
   const res = validateSiteData(siteData);
   assert.equal(res.ok, true, res.errors.join('; '));
   assert.equal(siteData.season, 2026);
-  assert.equal(siteData.divisions.length, 5);
+  assert.equal(siteData.divisions.length, 6);
 });
 
 test('findDivision maps 2026 HMBA and ECBA divisions accurately', () => {
-  assert.equal(findDivision(siteData, 2020).id, 'rally');
+  assert.equal(findDivision(siteData, 2020).id, 'rally-junior');
   assert.equal(findDivision(siteData, 2020).operator, 'HMBA');
   assert.equal(findDivision(siteData, 2016).id, '11u');
   assert.equal(findDivision(siteData, 2016).operator, 'HMBA');
@@ -41,6 +41,19 @@ test('findDivision maps 2026 HMBA and ECBA divisions accurately', () => {
   assert.equal(findDivision(siteData, 2012).operator, 'ECBA');
   assert.equal(findDivision(siteData, 2009).id, '18u');
   assert.equal(findDivision(siteData, 2009).operator, 'ECBA');
+});
+
+test('finder knows when Junior and Senior Rally Cap still share a birth-year range', () => {
+  const [junior, senior, elevenU] = siteData.divisions;
+  assert.deepEqual([junior.name, senior.name], ['Junior Rally Cap', 'Senior Rally Cap']);
+  assert.equal(helpers.sharedRallyCap(siteData, junior), true);
+  assert.equal(helpers.sharedRallyCap(siteData, elevenU), false);
+  const split = structuredClone(siteData);
+  split.divisions[0].minYear = 2020;
+  split.divisions[1].maxYear = 2019;
+  assert.equal(findDivision(split, 2021).id, 'rally-junior');
+  assert.equal(findDivision(split, 2018).id, 'rally-senior');
+  assert.equal(helpers.sharedRallyCap(split, split.divisions[0]), false);
 });
 
 test('rolloverSeason advances siteData cleanly to the 2027 Division Guide', () => {
@@ -53,7 +66,7 @@ test('rolloverSeason advances siteData cleanly to the 2027 Division Guide', () =
   assert.equal(siteData.season, 2026);
 
   // Check 2027 birth-year bounds & HMBA/ECBA operators
-  assert.equal(findDivision(guide2027, 2019).id, 'rally');
+  assert.equal(findDivision(guide2027, 2019).id, 'rally-junior');
   assert.equal(findDivision(guide2027, 2019).operator, 'HMBA');
   assert.equal(findDivision(guide2027, 2016).id, '11u');
   assert.equal(findDivision(guide2027, 2016).years, '2016–2018');

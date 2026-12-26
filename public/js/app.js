@@ -5,6 +5,12 @@ function findDivision(config, birthYear) {
   return config.divisions.find(d => birthYear >= d.minYear && (d.maxYear === null || birthYear <= d.maxYear)) || null;
 }
 
+// Junior and Senior Rally Cap share a birth-year range until HMBA sets the split.
+function sharedRallyCap(config, division) {
+  return division.id.startsWith('rally-') && config.divisions.some(d =>
+    d !== division && d.id.startsWith('rally-') && d.minYear === division.minYear && d.maxYear === division.maxYear);
+}
+
 function safeHttps(value) {
   try {
     const url = new URL(value);
@@ -112,6 +118,7 @@ function validateSiteData(data) {
 
 const HMBA_HELPERS = {
   findDivision,
+  sharedRallyCap,
   safeHttps,
   safeWidget,
   safeAssetPath,
@@ -248,7 +255,7 @@ if (typeof document !== 'undefined' && document.getElementById('division-form'))
       document.querySelectorAll('[data-section]').forEach(el => {
         const key = el.dataset.section;
         if (Object.prototype.hasOwnProperty.call(config.visibility, key)) {
-          el.hidden = config.visibility[key] === false;
+          el.hidden = config.visibility[key] === false || (key === 'alumni' && !config.alumni?.length);
         }
       });
     }
@@ -400,6 +407,23 @@ if (typeof document !== 'undefined' && document.getElementById('division-form'))
       };
     });
 
+    const alumniPaths = { college: 'College baseball', teamSask: 'Team Sask', nationals: 'National championships' };
+    $('alumni-list').innerHTML = (config.alumni || []).map(player => {
+      const img = photoSrc(player.image);
+      const paths = Object.keys(alumniPaths).filter(key => player[key]);
+      return `<li>
+        <div class="alumni-photo${img ? '' : ' seal'}"><img loading="lazy" src="${esc(img || 'assets/HMBA_Logo_white.png')}" alt="${esc(img ? player.alt : '')}"></div>
+        <div class="alumni-body">
+          <p class="alumni-paths">${paths.map(key => `<span>${esc(alumniPaths[key])}</span>`).join('')}</p>
+          <h3>${esc(player.name)}</h3>
+          ${player.headline ? `<p class="alumni-headline">${esc(player.headline)}</p>` : ''}
+          ${player.story ? `<p>${esc(player.story)}</p>` : ''}
+          ${player.years ? `<p class="alumni-years">With HMBA ${esc(player.years)}</p>` : ''}
+          ${external(player.source, 'Read more ↗', 'text-link')}
+        </div>
+      </li>`;
+    }).join('');
+
     let selectedDivision = '';
     function divisionActionLink(d) {
       if (d.operator === 'ECBA') {
@@ -420,7 +444,7 @@ if (typeof document !== 'undefined' && document.getElementById('division-form'))
       const operatorText = d.operator === 'ECBA'
         ? 'OPERATED BY EAST CENTRAL BASEBALL ASSOCIATION (ECBA)'
         : 'OPERATED BY HUMBOLDT MINOR BASEBALL (HMBA)';
-      $('division-detail').innerHTML = `<p class="eyebrow">${esc(config.season)} DIVISION GUIDE</p><h3>${esc(d.name)} · ${esc(d.years)}</h3><p class="division-operator-note">${esc(operatorText)}</p><p>${esc(d.description)}</p>${divisionActionLink(d)}`;
+      $('division-detail').innerHTML = `<p class="eyebrow">${esc(config.season)} DIVISION GUIDE</p><h3>${esc(d.name)} · ${esc(d.years)}</h3><p class="division-operator-note">${esc(operatorText)}</p><p>${esc(d.description)}</p>${sharedRallyCap(config, d) ? '<p>Ask HMBA whether your player fits Junior or Senior Rally Cap.</p>' : ''}${divisionActionLink(d)}`;
       if (moveToDetail) {
         $('division-detail').scrollIntoView({
           block: 'nearest',
@@ -460,7 +484,9 @@ if (typeof document !== 'undefined' && document.getElementById('division-form'))
         $('finder-result').innerHTML = `<span class="eyebrow">${esc(config.season)} REFERENCE · BORN ${esc(birthYear)}</span><strong>${esc(d.name)}</strong><p class="division-operator-note">RUN BY EAST CENTRAL BASEBALL ASSOCIATION</p><p>15U and 18U are operated regionally by East Central Baseball Association rather than HMBA.</p>${external(config.links.contact, 'Ask HMBA for ECBA registration contact ↗')}`;
         return;
       }
-      $('finder-result').innerHTML = `<span class="eyebrow">${esc(config.season)} REFERENCE · BORN ${esc(birthYear)}</span><strong>${esc(d.name)}</strong><p class="division-operator-note">RUN BY HUMBOLDT MINOR BASEBALL (HMBA)</p><p>${esc(d.id === 'rally' ? 'Ask HMBA about starting age and local groupings.' : d.focus)}</p><p>Confirm placement and any overage allowance with HMBA.</p>${divisionActionLink(d)}`;
+      const shared = sharedRallyCap(config, d);
+      const rally = d.id.startsWith('rally-');
+      $('finder-result').innerHTML = `<span class="eyebrow">${esc(config.season)} REFERENCE · BORN ${esc(birthYear)}</span><strong>${esc(shared ? 'Junior or Senior Rally Cap' : d.name)}</strong><p class="division-operator-note">RUN BY HUMBOLDT MINOR BASEBALL (HMBA)</p><p>${esc(shared ? 'Ask HMBA which Rally Cap group fits your player.' : rally ? 'Ask HMBA about starting age and local groupings.' : d.focus)}</p><p>Confirm placement and any overage allowance with HMBA.</p>${divisionActionLink(d)}`;
     });
 
     const views = {

@@ -1,5 +1,5 @@
 export const photoCategories = ['Team photos','Game action','Championships','Sponsors','Ballparks','Community & events','Logos & branding','Other'] as const
-export const photoDivisions = ['Rally Cap','11U','13U','15U','18U','All divisions'] as const
+export const photoDivisions = ['Junior Rally Cap','Senior Rally Cap','Rally Cap','11U','13U','15U','18U','All divisions'] as const
 export type PhotoTags = {category:string;division:string;season:number|null}
 export const emptyTags:PhotoTags = {category:'',division:'',season:null}
 export type PhotoChoice = {path:string;name:string;alt:string;tags:PhotoTags;createdAt?:string;builtin?:boolean}
