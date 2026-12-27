@@ -81,3 +81,16 @@ export const volunteerAccessHistory = sqliteTable('volunteer_access_history', {
   active: integer('active').notNull(),
   at: text('at').notNull(),
 })
+
+// Messages from the public contact form. Administrators delete them when they are no longer needed.
+export const contactMessages = sqliteTable('contact_messages', {
+  id: text('id').primaryKey(),
+  topic: text('topic').notNull(),
+  name: text('name').notNull(),
+  email: text('email').notNull(),
+  phone: text('phone').notNull(),
+  message: text('message').notNull(),
+  createdAt: text('created_at').notNull(),
+  handled: integer('handled').notNull().default(0),
+  alert: text('alert').notNull().default('off'),
+})

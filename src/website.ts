@@ -12,7 +12,7 @@ export async function loadWebsite(db:D1Database,year:number,base:unknown){
  return {row,published:parse(row?.published??null,base),draft:row?.draft?parse(row.draft,base):null,previous:row?.previous?parse(row.previous,base):null}
 }
 function view(state:Awaited<ReturnType<typeof loadWebsite>>):WebsiteState {return {revision:state.row?.revision??0,published:state.published,draft:state.draft,hasPrevious:!!state.previous,updatedAt:state.row?.updated_at??null,guideYear:Number(state.published.season)}}
-async function readJson(req:Request,limit:number){
+export async function readJson(req:Request,limit:number){
  const declared=Number(req.headers.get('Content-Length')??0)
  if(declared>limit)throw Error('Request is too large.')
  const reader=req.body?.getReader();if(!reader)throw Error('Request body is required.')
@@ -21,7 +21,7 @@ async function readJson(req:Request,limit:number){
  const bytes=new Uint8Array(size);let offset=0;for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.length}
  return JSON.parse(new TextDecoder().decode(bytes)) as Record<string,unknown>
 }
-const canWrite=(req:Request)=>req.method==='POST'&&req.headers.get('Origin')===new URL(req.url).origin&&req.headers.get('Content-Type')==='application/json'
+export const canWrite=(req:Request)=>req.method==='POST'&&req.headers.get('Origin')===new URL(req.url).origin&&req.headers.get('Content-Type')==='application/json'
 export async function websiteApi(req:Request,db:D1Database,year:number,base:unknown,role:Role|string|null){
  if(role!=='Editor')return json({error:'Only editors can manage website content.'},403)
  const current=await loadWebsite(db,year,base)

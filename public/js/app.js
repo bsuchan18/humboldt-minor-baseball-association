@@ -141,6 +141,8 @@ if (typeof document !== 'undefined' && document.getElementById('division-form'))
   }[ch]));
   const $ = id => document.getElementById(id);
   const external = (url, label, className = '') => {
+    // The contact form is on this page, so it opens in the same tab.
+    if (url === '#contact') return `<a class="${esc(className)}" href="#contact">${label}</a>`;
     const safe = safeHttps(url);
     if (!safe) return '';
     return `<a class="${esc(className)}" href="${esc(safe)}" target="_blank" rel="noopener noreferrer">${label}</a>`;
@@ -243,6 +245,7 @@ if (typeof document !== 'undefined' && document.getElementById('division-form'))
     if(copy.seoDescription)document.querySelector('meta[name="description"]')?.setAttribute('content',copy.seoDescription);
     const phone=$('public-phone');
     if(phone && typeof copy.phone==='string'){phone.hidden=!copy.phone;phone.textContent=copy.phone;phone.href='tel:'+copy.phone.replace(/[^0-9+]/g,'');}
+    if(typeof copy.phone==='string'){$('contact-call').hidden=!copy.phone;$('contact-phone').textContent=copy.phone;$('contact-phone').href='tel:'+copy.phone.replace(/[^0-9+]/g,'');}
     const guide=$('parent-guide');
     if(guide&&Array.isArray(config.faqs)){
       guide.querySelectorAll('details').forEach(el=>el.remove());
@@ -427,7 +430,7 @@ if (typeof document !== 'undefined' && document.getElementById('division-form'))
     let selectedDivision = '';
     function divisionActionLink(d) {
       if (d.operator === 'ECBA') {
-        return external(config.links.contact, 'Contact HMBA for East Central Baseball info ↗');
+        return '<a href="#contact" data-topic="regional">Contact HMBA for East Central Baseball info ↗</a>';
       }
       return external(config.links.registration, 'Register on TeamLinkt ↗');
     }
@@ -638,5 +641,50 @@ if (typeof document !== 'undefined' && document.getElementById('division-form'))
     window.matchMedia('(min-width: 851px)').addEventListener('change', closeMenu);
   }
 
+  // Set up separately so families can still write in when the site data fails to load.
+  function initContact() {
+    const form = $('contact-form'), done = $('contact-done'), error = $('contact-error');
+    const button = form.querySelector('[type="submit"]');
+    document.addEventListener('click', event => {
+      const topic = event.target.closest?.('a[href="#contact"][data-topic]')?.dataset.topic;
+      if (topic) form.elements.topic.value = topic;
+    });
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (button.disabled) return;
+      button.disabled = true;
+      button.textContent = 'Sending…';
+      error.hidden = true;
+      let problem = 'Your message was not sent. Please try again in a few minutes.';
+      try {
+        const res = await fetch('api/contact', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(Object.fromEntries(new FormData(form)))
+        });
+        const result = await res.json();
+        if (res.ok) problem = '';
+        else if (res.status === 400 || res.status === 429) problem = result.error;
+      } catch { /* Keep what they typed and show the general message. */ }
+      button.disabled = false;
+      button.textContent = 'Send message';
+      if (problem) {
+        error.textContent = problem;
+        error.hidden = false;
+        return;
+      }
+      form.reset();
+      form.hidden = true;
+      done.hidden = false;
+      done.focus();
+    });
+    $('contact-again').onclick = () => {
+      done.hidden = true;
+      form.hidden = false;
+      form.elements.topic.focus();
+    };
+  }
+
+  initContact();
   loadConfig().then(initPublicSite);
 }
