@@ -42,6 +42,7 @@
         <a href="#alumni" data-section="alumni">Alumni</a>
         <a href="#ballparks" data-section="ballparks">Ballparks</a>
         <a href="#resources" data-section="familyGuide">Family guide</a>
+        <a href="#contact">Contact</a>
         <a class="button red small" data-link="registration" data-section="registrationCta" target="_blank" rel="noopener noreferrer">Registration <span>↗</span></a>
       </nav>
     </div>
@@ -120,7 +121,7 @@
         <div id="story-cards"></div>
         <div class="stories-footer">
           <p data-copy="cardsFooter">Have a team photo or a favourite Dodgers memory?</p>
-          <a class="text-link" data-link="contact" target="_blank" rel="noopener noreferrer">Share your story ↗</a>
+          <a class="text-link" href="#contact" data-topic="story">Share your story ↗</a>
         </div>
       </div>
     </section>
@@ -131,7 +132,7 @@
         <h2 id="alumni-title" data-copy="alumniTitle">WHERE OUR DODGERS WENT NEXT.</h2>
         <p class="alumni-intro" data-copy="alumniIntro">Players who got their start in Humboldt and went on to college baseball, Team Sask or national championships.</p>
         <ul id="alumni-list"></ul>
-        <a class="text-link" data-link="contact" target="_blank" rel="noopener noreferrer">Know a Dodger who belongs here? Tell HMBA ↗</a>
+        <a class="text-link" href="#contact" data-topic="alumni">Know a Dodger who belongs here? Tell HMBA ↗</a>
       </div>
     </section>
 
@@ -153,7 +154,7 @@
           <span class="board-mark">✦</span>
         </div>
         <div id="bulletins"></div>
-        <a class="board-contact" data-link="contact" target="_blank" rel="noopener noreferrer">Have a question? Get in touch <span>↗</span></a>
+        <a class="board-contact" href="#contact">Have a question? Get in touch <span>↗</span></a>
       </aside>
     </div>
 
@@ -286,7 +287,7 @@
               <span class="eyebrow">THE TEAM BEHIND THE TEAMS</span>
               <h3><span data-copy="volunteerTitle">GOOD BASEBALL.</span><br><span data-copy="volunteerAccent">GREAT PEOPLE.</span></h3>
               <p data-copy="volunteerText">Coaches. Umpires. Volunteers. Local supporters. A baseball community takes all of us.</p>
-              <a class="button red" data-link="contact" target="_blank" rel="noopener noreferrer">Get involved <span>↗</span></a>
+              <a class="button red" href="#contact" data-topic="volunteer">Get involved <span>↗</span></a>
               <div class="resource-links">
                 <a data-link="baseballSask" target="_blank" rel="noopener noreferrer">Baseball Sask <span>↗</span></a>
                 <a data-link="baseballCanada" target="_blank" rel="noopener noreferrer">Baseball Canada <span>↗</span></a>
@@ -307,10 +308,51 @@
         </div>
         <div>
           <p data-copy="supportText">Help keep baseball growing in Humboldt. Connect with HMBA to ask about sponsorship and ways to support our players.</p>
-          <a class="button outline-light" data-link="contact" target="_blank" rel="noopener noreferrer">Become a supporter <span>↗</span></a>
+          <a class="button outline-light" href="#contact" data-topic="sponsor">Become a supporter <span>↗</span></a>
         </div>
       </div>
       <div class="wrap" id="sponsors"></div>
+    </section>
+
+    <section class="section contact-section" id="contact" aria-labelledby="contact-title">
+      <div class="wrap contact-layout">
+        <div class="contact-intro">
+          <p class="eyebrow">CONTACT US</p>
+          <h2 id="contact-title">TALK TO HMBA.</h2>
+          <p>Ask a question, offer a hand or share a story. Your message goes to Humboldt Minor Baseball volunteers, who will use your details to reply.</p>
+          <p id="contact-call">Prefer to call? <a id="contact-phone" href="tel:+16395350217">639-535-0217</a></p>
+        </div>
+        <div>
+          <form id="contact-form">
+            <label class="contact-wide">What is it about?
+              <select name="topic" required>
+                <option value="">Choose one</option>
+                <option value="registration">Registration</option>
+                <option value="volunteer">Coaching, umpiring or volunteering</option>
+                <option value="sponsor">Sponsorship or support</option>
+                <option value="story">A story or photo to share</option>
+                <option value="alumni">Alumni</option>
+                <option value="regional">15U and 18U baseball</option>
+                <option value="website">The website</option>
+                <option value="other">Something else</option>
+              </select>
+            </label>
+            <label class="contact-wide">Your name<input name="name" autocomplete="name" maxlength="100" required></label>
+            <label>Email<input name="email" type="email" autocomplete="email" maxlength="254" required></label>
+            <label>Phone <small>(optional)</small><input name="phone" type="tel" autocomplete="tel" maxlength="30"></label>
+            <label class="contact-wide">Message<textarea name="message" rows="5" maxlength="3000" aria-describedby="contact-privacy" required></textarea></label>
+            <p class="contact-wide" id="contact-privacy">Please leave out children’s full names, birth dates, and medical or payment details.</p>
+            <label class="contact-extra" aria-hidden="true">Leave this blank<input name="website" tabindex="-1" autocomplete="off"></label>
+            <p class="contact-wide" id="contact-error" role="alert" hidden></p>
+            <button class="button red" type="submit">Send message</button>
+          </form>
+          <div id="contact-done" tabindex="-1" hidden>
+            <h3>MESSAGE SENT.</h3>
+            <p>Thanks for getting in touch. HMBA will reply to the email address you gave us.</p>
+            <button class="button outline-navy" id="contact-again" type="button">Send another message</button>
+          </div>
+        </div>
+      </div>
     </section>
 
     <div class="bumper">
@@ -331,7 +373,7 @@
         <p data-copy="mailingAddress">Box 1706 · Humboldt, SK · S0K 2A0</p>
         <a id="public-phone" href="tel:+16395350217">639-535-0217</a>
       </div>
-      <a class="text-link" data-link="contact" target="_blank" rel="noopener noreferrer">Contact the association ↗</a>
+      <a class="text-link" href="#contact">Contact the association ↗</a>
     </div>
     <div class="wrap footer-bottom">
       <span>© <span id="copyright-year">2026</span> Humboldt Minor Baseball Association</span>
@@ -345,7 +387,7 @@
       Enable JavaScript for the division finder and Operations Desk.
       <a data-link="registration" href="https://app.teamlinkt.com/register/find/humboldtbaseball">Registration</a> ·
       <a data-link="schedule" href="https://humboldtminorbaseball.com/humboldtbaseball/Schedule">Schedule</a> ·
-      <a data-link="contact" href="https://humboldtminorbaseball.com/humboldtbaseball/ContactUs">Contact HMBA</a>
+      To contact HMBA, call the number above.
     </div>
   </noscript>
   <dialog id="game" aria-labelledby="game-title">

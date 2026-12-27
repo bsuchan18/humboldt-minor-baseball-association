@@ -6,23 +6,26 @@ import {seasons,publishing} from './schema.ts'
 import {loadWebsite,websiteApi,mediaApi,servePhoto,renderSiteHtml} from './website.ts'
 import {contentRole,isVolunteerRole} from './volunteerRoles.ts'
 import {profileApi,volunteerApi} from './volunteers.ts'
+import {contactApi,messagesApi,type ContactEnv} from './contact.ts'
 import {diamondRows, legacyDiamondReport, validateDiamondRoster} from './diamonds.ts'
 
-type Env = AccessEnv & {MEDIA?:R2Bucket; ASSETS:Fetcher; LOCAL_ADMIN?:string}
+type Env = AccessEnv & ContactEnv & {MEDIA?:R2Bucket; ASSETS:Fetcher; LOCAL_ADMIN?:string}
 const json=(body:unknown,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'no-store'}})
 export default {
-  async fetch(req:Request, env:Env) {
+  async fetch(req:Request, env:Env, ctx:ExecutionContext) {
     const url=new URL(req.url), path=url.pathname
     const local=env.LOCAL_ADMIN==='1' && ['127.0.0.1','localhost'].includes(url.hostname)
     const user=local?null:await volunteer(req,env)
     // All requests on the development hostname, including static files, are private.
     if(!local&&!user)return new Response('HMBA development site. Volunteer access required.',{status:403,headers:{'Cache-Control':'no-store'}})
     if(path==='/api/me')return profileApi(req,env.DB,user,local)
+    if(path==='/api/contact')return contactApi(req,env,ctx)
     const db=drizzle(env.DB)
     const requestedRole=req.headers.get('X-Demo-Role')
     const assignedRole=user?.role??(local&&isVolunteerRole(requestedRole)?requestedRole:null)
     const role=assignedRole?contentRole(assignedRole):null
     if(path==='/api/volunteers')return volunteerApi(req,env.DB,user??(local&&assignedRole?{role:assignedRole,email:''}:null),local)
+    if(path==='/api/messages')return messagesApi(req,env,assignedRole==='Administrator')
     if(path.startsWith('/assets/photos/')){
       const file=path.slice(15)
       if(!['11u-champions.jpg','dodgers-huddle.jpg'].includes(file)) return new Response(null,{status:404})

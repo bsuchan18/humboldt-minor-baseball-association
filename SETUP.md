@@ -110,13 +110,27 @@ Development acceptance checklist: upload one approved sample photo, add a photo 
 
 Photo picker acceptance: with at least 13 synthetic local images, check pagination, search by name/description/tag, combined filters and Clear filters. Verify selecting a different photo copies its alt text, while cancelling the picker leaves an unsaved story unchanged. Upload with tags from inside the picker; confirm the new image is selected and the rest of the draft is preserved. Edit tags in the library, refresh and verify persistence. On a phone-size viewport (including 390 px), check two-column thumbnails, scrolling inside the dialog, visible selection actions, keyboard Escape/close, and no horizontal overflow. Use only fictional or approved test images.
 
+## Contact form
+
+Every "contact" link on the website opens the form at the bottom of the homepage. Messages are saved in the private `contact_messages` table and appear under **Messages** in the dashboard for Administrators only. Whoever answers a message chooses **Mark as done**, and deletes messages that are no longer needed because they hold personal contact details.
+
+Email alerts are optional and use [Resend](https://resend.com). Without a verified domain, Resend delivers only to the address that owns the Resend account, so that address must match `CONTACT_TO`.
+
+1. Create a free Resend account with the address that should receive the messages, then create an API key with sending access.
+2. In Cloudflare, open **Workers & Pages > hmba-clubhouse-dev > Settings > Variables and Secrets**. Add two secrets, then deploy: `RESEND_API_KEY` (the key) and `CONTACT_TO` (the receiving address).
+3. Send a test message. **Messages** shows where alerts go and marks any alert that did not go out.
+
+To change the recipient, repeat these steps with the new address and replace both secrets. After verifying an HMBA domain in Resend, set `CONTACT_FROM` (for example `HMBA website <contact@example.org>`) and `CONTACT_TO` can be any address. Never commit these values: this repository is public.
+
+The form accepts five messages a minute from one address and 100 a day in total, and ignores bots that fill in a hidden field.
+
 ## HMBA decisions and accounts
 
 - [ ] Identify the person responsible for domain renewal and the person with access to DNS. Record where email and the current TeamLinkt website are hosted. Leave the existing DNS records in place.
 - [ ] Confirm a long-term HMBA contact address. Designate two individuals with separate administrator logins and MFA. Keep recovery details under board control.
 - [ ] Use an association-owned [Cloudflare account](https://dash.cloudflare.com/) and preferably a [GitHub organization](https://github.com/organizations/new) with a private repository. Check for existing accounts first. Keep credentials and recovery codes out of chat and source control.
 - [ ] Choose an editor, a backup editor, a coach and a grounds lead for testing. Confirm the complete City diamond list and who receives field availability emails. Decide who confirms and records permission for youth spotlights.
-- [ ] Ask TeamLinkt for direct addresses for schedules, scores, locations and contact that remain valid if the main domain moves. Retain the existing registration directory. No registration API or payment setup is needed.
+- [ ] Ask TeamLinkt for direct addresses for schedules, scores and locations that remain valid if the main domain moves. Retain the existing registration directory. No registration API or payment setup is needed.
 
 ## Technical setup before inviting volunteers
 
@@ -124,6 +138,7 @@ Photo picker acceptance: with at least 13 synthetic local images, check paginati
 - [ ] Keep the existing private development D1 database separate from production. Create a production D1 database before launch, use separate environment bindings, apply migrations, load reviewed content and photos and test a backup restore. R2 is not required for the Phase 3 photo library.
 - [ ] Replace preview roles with verified Cloudflare Access identities. Protect both /admin and /api and their descendants. Require approved email addresses and verify issuer, audience, signature and expiry in the Worker. Map each approved identity to permissions on the server. Reject missing, revoked or unassigned identities. Remove the local role selector and test with separate accounts. Never enable LOCAL_ADMIN in staging or production.
 - [ ] Add per-user audit history, ownership checks and account removal. Test permissions, rejection, expiry, consent withdrawal and rollback before launch. Review website content for the new season. The local seed is still the 2026 guide.
+- [ ] When the public site opens, keep `/api/contact` reachable without sign-in and `/api/messages` limited to Administrators. Give production its own `CONTACT_LIMIT`, `RESEND_API_KEY` and `CONTACT_TO`, and switch `CONTACT_TO` from the test address to the association's address.
 - [ ] Stage a complete registration handoff, verify old URLs and email, obtain board sign-off and retain a rollback plan before making changes to the public domain.
 
 ## References

@@ -36,7 +36,7 @@ test('website content defaults retain the existing guide, links, stories and his
  assert.equal(next.divisions[0].years,'2018 or later')
 })
 test('content validation rejects invalid age bands, fraudulent registration links, unsanitized links and unknown image paths',()=>{
- for(const mutate of [s=>s.links.registration='https://example.com/register/',s=>s.links.contact='javascript:alert(1)',s=>s.teamlinktWidgets.scheduleUrl='https://evil-teamlinkt.com/embed',s=>s.divisions[0].minYear=2017,s=>s.stories[0].image='assets/../secret.jpg',s=>s.stories[0].alt='',s=>s.championships[0].runs=0,s=>s.copy.tagline='x'.repeat(161),s=>s.packingList=[]]){
+ for(const mutate of [s=>s.links.registration='https://example.com/register/',s=>s.links.facebook='javascript:alert(1)',s=>s.teamlinktWidgets.scheduleUrl='https://evil-teamlinkt.com/embed',s=>s.divisions[0].minYear=2017,s=>s.stories[0].image='assets/../secret.jpg',s=>s.stories[0].alt='',s=>s.championships[0].runs=0,s=>s.copy.tagline='x'.repeat(161),s=>s.packingList=[]]){
   const broken=structuredClone(initial);mutate(broken);assert.throws(()=>validateSite(broken,initial))
  }
  const injected=structuredClone(initial);injected.fieldStatus={state:'OPEN'};injected.spotlights=[{title:'unapproved'}];const safe=validateSite(injected,initial);assert.deepEqual(safe.fieldStatus,seed.fieldStatus);assert.equal(safe.spotlights,undefined)

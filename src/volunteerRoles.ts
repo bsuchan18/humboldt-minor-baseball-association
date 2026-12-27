@@ -5,7 +5,7 @@ export type VolunteerRole = typeof volunteerRoles[number]
 export const isVolunteerRole = (value:unknown):value is VolunteerRole => volunteerRoles.some(role=>role===value)
 export const contentRole = (role:VolunteerRole):Role => role==='Administrator'?'Editor':role
 export const roleDescriptions:Record<VolunteerRole,string> = {
-  Administrator:'Manage volunteer access and all editor tasks.',
+  Administrator:'Manage volunteer access, contact form messages and all editor tasks.',
   Editor:'Review, publish and manage site content, photographs and field reports.',
   Coach:'Create announcements and player spotlights for editorial review.',
   Grounds:'Post or clear all or selected diamond conditions.',

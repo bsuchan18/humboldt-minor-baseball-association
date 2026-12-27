@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { apply, empty, expired, postStage as status, scheduleTime, skMinute, viewBoard, type Board, type Change, type Post, type Role } from '../src/publishing'
 import { Icon, Park } from './Art'
 import { WebsiteAdmin, MediaAdmin } from './WebsiteAdmin'
+import { MessagesAdmin, newMessages, requestMessages } from './MessagesAdmin'
 import { VolunteerAdmin } from './VolunteerAdmin'
 import { DiamondEditor, DiamondStatusList } from './DiamondReport'
 import { defaultDiamonds, diamondRows, summarizeDiamonds, type DiamondLocation } from '../src/diamonds'
@@ -734,14 +735,20 @@ function Preview({ post }: { post: Change | Post }) {
     </> : <article className="notice-preview"><small>HMBA NEWS</small><h3>{title}</h3><p>{message}</p></article>}
   </section>
 }
+type Workspace='posts'|'website'|'media'|'messages'|'volunteers'
 const previewProfile=(role:VolunteerRole):VolunteerProfile=>({name:'Preview volunteer',email:'preview@example.invalid',role,revision:0})
 function App({ initial, local, identity }: { initial: VolunteerRole; local: boolean; identity?:VolunteerProfile }) {
   const [role, setRole] = useState(initial)
   const [profile,setProfile]=useState(identity??previewProfile(initial))
-  const [workspace, setWorkspace] = useState<'posts'|'website'|'media'|'volunteers'>('posts')
+  const [workspace, setWorkspace] = useState<Workspace>('posts')
   const [workspaceDirty, setWorkspaceDirty] = useState(false)
+  const [messageCount,setMessageCount]=useState(0)
   const editor=contentRole(role)==='Editor'
-  const navigate = (value: 'posts'|'website'|'media'|'volunteers') => {
+  useEffect(()=>{
+    // The count is a hint; the Messages screen reports loading problems.
+    if(role==='Administrator'&&!demo)requestMessages(local).then(inbox=>setMessageCount(newMessages(inbox))).catch(()=>{})
+  },[role,local])
+  const navigate = (value: Workspace) => {
     if (value === workspace) return
     if (workspaceDirty && !confirm('Leave this workspace and discard unsaved changes?')) return
     setWorkspaceDirty(false)
@@ -784,9 +791,10 @@ function App({ initial, local, identity }: { initial: VolunteerRole; local: bool
         <button aria-current={workspace==='posts'?'page':undefined} onClick={()=>navigate('posts')}>Publishing desk</button>
         <button aria-current={workspace==='website'?'page':undefined} onClick={()=>navigate('website')}>Website content</button>
         <button aria-current={workspace==='media'?'page':undefined} onClick={()=>navigate('media')}>Photo library</button>
+        {role==='Administrator'&&<button aria-current={workspace==='messages'?'page':undefined} onClick={()=>navigate('messages')}>Messages{messageCount>0&&<span className="nav-count">{messageCount}<span className="diamond-sr-only"> to answer</span></span>}</button>}
         {role==='Administrator'&&<button aria-current={workspace==='volunteers'?'page':undefined} onClick={()=>navigate('volunteers')}>Volunteers</button>}
       </nav>}
-      {role==='Administrator'&&workspace==='volunteers'&&!demo?<VolunteerAdmin key={profile.revision} local={local} onDirty={setWorkspaceDirty}/>:editor&&workspace==='website'&&!demo?<WebsiteAdmin onDirty={setWorkspaceDirty}/>:editor&&workspace==='media'&&!demo?<MediaAdmin onDirty={setWorkspaceDirty}/>:<Dashboard key={role} role={contentRole(role)} local={local} />}
+      {role==='Administrator'&&workspace==='messages'&&!demo?<MessagesAdmin local={local} onCount={setMessageCount}/>:role==='Administrator'&&workspace==='volunteers'&&!demo?<VolunteerAdmin key={profile.revision} local={local} onDirty={setWorkspaceDirty}/>:editor&&workspace==='website'&&!demo?<WebsiteAdmin onDirty={setWorkspaceDirty}/>:editor&&workspace==='media'&&!demo?<MediaAdmin onDirty={setWorkspaceDirty}/>:<Dashboard key={role} role={contentRole(role)} local={local} />}
     </>
   )
 }

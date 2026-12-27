@@ -237,6 +237,30 @@ body:has(#game[open]){overflow:hidden}
 .alumni-body .alumni-headline{font-weight:700}
 .alumni-body .alumni-years{color:var(--muted);font-size:14px}
 .alumni-section>.wrap>.text-link{border-color:var(--blue)}
-@media(min-width:851px) and (max-width:1000px){.header-inner{gap:18px}#main-nav{gap:15px}.site-header .brand{font-size:22px}.site-header .brand>span{white-space:nowrap}}
+@media(min-width:851px) and (max-width:1000px){.header-inner{gap:14px}#main-nav{gap:12px}#main-nav .button{gap:8px;padding-inline:12px}.site-header .brand{font-size:20px;gap:9px;flex:none}.site-header .brand img{width:54px;height:54px}.site-header .brand>span{white-space:nowrap}}
 @media(max-width:600px){.ledger .row-arrow,.ledger th:last-child{display:none}.ledger td,.ledger th{padding-inline:8px}.ledger .operator-badge{padding-inline:6px;letter-spacing:.03em}}
 @media(max-width:380px){.ledger .division-button{white-space:normal;text-align:left;line-height:1.05}.ledger td:nth-child(2){white-space:normal}}
+
+.contact-section{background:var(--paper);border-top:1px solid var(--line)}
+.contact-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:clamp(30px,6vw,80px);align-items:start}
+.contact-intro p:not(.eyebrow){max-width:420px;color:var(--muted)}
+.contact-intro h2{margin-bottom:18px}
+.contact-intro a{color:var(--navy);font-weight:700;text-decoration:underline;text-underline-offset:4px}
+#contact-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;border:0;margin:0;padding:0}
+#contact-form label{font-size:15px;font-weight:700}
+#contact-form label small{font-weight:400;font-size:14px;color:var(--muted)}
+#contact-form :is(input,select,textarea){display:block;width:100%;min-height:50px;margin-top:6px;padding:12px 14px;border:1px solid var(--navy);border-radius:0;background:white;color:var(--ink);font:16px/1.5 var(--body)}
+#contact-form :is(select,textarea):focus-visible{outline:3px solid var(--red);outline-offset:3px}
+#contact-form textarea{min-height:150px;resize:vertical}
+#contact-form .contact-wide{grid-column:1/-1}
+#contact-form p{margin:0;font-size:14px;color:var(--muted)}
+#contact-form .contact-extra{position:absolute;left:-9999px}
+#contact-form .button{justify-self:start;font-size:15px}
+#contact-form .button:disabled{opacity:.65}
+#contact-form #contact-error{color:#b41529;font-size:16px;font-weight:700}
+#contact-done{border-left:4px solid var(--red);padding:6px 0 6px 20px}
+#contact-done h3{font:800 34px/1.05 var(--display);margin-bottom:10px}
+#contact-done:focus{outline:none}
+@media(max-width:760px){.contact-layout{grid-template-columns:1fr}}
+@media(max-width:520px){#contact-form{grid-template-columns:1fr}#contact-form .button{justify-self:stretch}}
+#contact-again{background:transparent}

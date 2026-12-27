@@ -11,6 +11,7 @@ if(remote){
   wrangler('d1','execute','hmba-dev','--remote','--file=migrations/0002_website_content.sql','--yes')
   wrangler('d1','execute','hmba-dev','--remote','--file=migrations/0003_media_tags.sql','--yes')
   wrangler('d1','execute','hmba-dev','--remote','--file=migrations/0004_volunteer_administration.sql','--yes')
+  wrangler('d1','execute','hmba-dev','--remote','--file=migrations/0005_contact_messages.sql','--yes')
   const seed=JSON.stringify(config).replaceAll("'","''")
   mkdirSync('.wrangler',{recursive:true})
   writeFileSync('.wrangler/development-seed.sql', "INSERT OR IGNORE INTO seasons (year,site) VALUES ("+Number(config.season)+",'"+seed+"');")
