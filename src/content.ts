@@ -131,7 +131,7 @@ export function validateSite(raw:unknown, previous:SiteDocument):SiteDocument {
   const min=d.minYear as number,max=d.maxYear as number|null
   if(min>season||(max!==null&&(max<min||max>season)))throw Error(`Invalid birth-year range for ${d.name}.`)
   if(d.operator!== (['15u','18u'].includes(String(d.id))?'ECBA':'HMBA'))throw Error(`Check the association for ${d.name}.`)
-  d.years=max===null?`${min} or later`:`${min}-${max}`;d.operatorLabel=d.operator==='HMBA'?'Humboldt Minor Baseball':'East Central Baseball Association'
+  d.years=max===null?`${min} or later`:min===max?String(min):`${min}-${max}`;d.operatorLabel=d.operator==='HMBA'?'Humboldt Minor Baseball':'East Central Baseball Association'
  }
  const [junior,senior]=rallyIds.map(id=>divisions.find(d=>d.id===id)!)
  // An identical Junior/Senior range means HMBA has not set the split yet; it counts as one band.

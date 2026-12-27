@@ -47,6 +47,7 @@ test('a saved single Rally Cap entry becomes Junior and Senior, and their ranges
  assert.deepEqual(withDefaults(next),next);assert.equal(validateSite(next,next).divisions[1].years,'2018 or later')
  const ranges=(junior,senior)=>{const site=structuredClone(next);[site.divisions[0].minYear,site.divisions[0].maxYear]=junior;[site.divisions[1].minYear,site.divisions[1].maxYear]=senior;return validateSite(site,next)}
  assert.equal(ranges([2020,null],[2018,2019]).divisions[1].years,'2018-2019')
+ assert.equal(ranges([2019,2021],[2018,2018]).divisions[1].years,'2018')
  assert.throws(()=>ranges([2019,null],[2018,2019]),/overlap/);assert.throws(()=>ranges([2018,2019],[2020,null]),/later birth years/)
  assert.throws(()=>ranges([2017,null],[2017,null]),/overlap/)
 })

@@ -76,7 +76,7 @@ function rolloverSeason(config, nextSeason) {
   copy.divisions = (copy.divisions || []).map(d => {
     const minYear = Number(d.minYear) + delta;
     const maxYear = d.maxYear === null || d.maxYear === '' || d.maxYear === undefined ? null : Number(d.maxYear) + delta;
-    const years = maxYear === null ? `${minYear} or later` : `${minYear}–${maxYear}`;
+    const years = maxYear === null ? `${minYear} or later` : minYear === maxYear ? String(minYear) : `${minYear}–${maxYear}`;
     return { ...d, minYear, maxYear, years };
   });
 
